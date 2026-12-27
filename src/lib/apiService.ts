@@ -1,0 +1,389 @@
+import { api } from './api'
+import type {
+  ApiResponse,
+  AuthResponse,
+  Game,
+  Payment,
+  Product,
+  Transaction,
+  User,
+  UserRole,
+  Supplier,
+  SupplierBalance,
+  RegisterDto,
+  LoginDto,
+  CreateTransactionDto,
+  UpdateUserDto,
+  CreateProductDto,
+  UpdateProductDto,
+  CreateGameDto,
+  UpdateGameDto,
+} from '@/types'
+
+/* ------------------------------------------------------------------ */
+/* Auth                                                               */
+/* ------------------------------------------------------------------ */
+
+export function register(dto: RegisterDto) {
+  return api.post<ApiResponse<AuthResponse>>('/auth/register', dto)
+}
+
+export function login(dto: LoginDto) {
+  return api.post<ApiResponse<AuthResponse>>('/auth/login', dto)
+}
+
+export function me() {
+  return api.get<ApiResponse<User>>('/auth/me')
+}
+
+/* ------------------------------------------------------------------ */
+/* Games                                                              */
+/* ------------------------------------------------------------------ */
+
+export function listGames() {
+  return api.get<ApiResponse<Game[]>>('/games')
+}
+
+export function getGame(code: string) {
+  return api.get<ApiResponse<Game>>(`/games/${code}`);
+}
+
+export function listGamesAdmin() {
+  return api.get<ApiResponse<Game[]>>('/games/admin/all');
+}
+
+export function createGame(dto: CreateGameDto) {
+  return api.post<ApiResponse<Game>>('/games', dto);
+}
+
+export function updateGame(id: string, dto: UpdateGameDto) {
+  return api.patch<ApiResponse<Game>>(`/games/${id}`, dto);
+}
+
+export function deleteGame(id: string) {
+  return api.delete<ApiResponse<void>>(`/games/${id}`);
+}
+
+/* ------------------------------------------------------------------ */
+/* Products                                                           */
+/* ------------------------------------------------------------------ */
+
+export function listProducts(params?: { gameId?: string; isActive?: boolean }) {
+  return api.get<ApiResponse<Product[]>>('/products', { params })
+}
+
+export function getProduct(id: string) {
+  return api.get<ApiResponse<Product>>(`/products/${id}`)
+}
+
+export function createProduct(dto: CreateProductDto) {
+  return api.post<ApiResponse<Product>>('/products', dto)
+}
+
+export function updateProduct(id: string, dto: UpdateProductDto) {
+  return api.patch<ApiResponse<Product>>(`/products/${id}`, dto)
+}
+
+export function deleteProduct(id: string) {
+  return api.delete<ApiResponse<void>>(`/products/${id}`)
+}
+
+/* ------------------------------------------------------------------ */
+/* Transactions                                                       */
+/* ------------------------------------------------------------------ */
+
+export function createTransaction(dto: CreateTransactionDto) {
+  return api.post<ApiResponse<Transaction>>('/transactions', dto)
+}
+
+export function listTransactions(params?: { userId?: string; role?: string }) {
+  return api.get<ApiResponse<Transaction[]>>('/transactions', { params })
+}
+
+export function getTransaction(id: string) {
+  return api.get<ApiResponse<Transaction>>(`/transactions/${id}`)
+}
+
+export function updateTransactionStatus(
+  id: string,
+  body: { status: string; failedReason?: string },
+) {
+  return api.patch<ApiResponse<Transaction>>(`/transactions/${id}/status`, body)
+}
+
+export function processTransaction(id: string, body: { paymentId: string }) {
+  return api.post<ApiResponse<Transaction>>(`/transactions/${id}/process`, body)
+}
+
+/* ------------------------------------------------------------------ */
+/* Payments                                                           */
+/* ------------------------------------------------------------------ */
+
+export function listPayments(params?: { transactionId?: string }) {
+  return api.get<ApiResponse<Payment[]>>('/payments', { params })
+}
+
+export function getPayment(id: string) {
+  return api.get<ApiResponse<Payment>>(`/payments/${id}`)
+}
+
+export function verifyPayment(id: string, body: { verifiedBy: string }) {
+  return api.post<ApiResponse<Payment>>(`/payments/${id}/verify`, body)
+}
+
+/* ------------------------------------------------------------------ */
+/* Suppliers                                                          */
+/* ------------------------------------------------------------------ */
+
+export function listSuppliers() {
+  return api.get<ApiResponse<Supplier[]>>('/suppliers')
+}
+
+export function getSupplier(id: string) {
+  return api.get<ApiResponse<Supplier>>(`/suppliers/${id}`)
+}
+
+export function getSupplierBalance(id: string) {
+  return api.get<ApiResponse<SupplierBalance>>(`/suppliers/${id}/balance`)
+}
+
+export function pingSupplier(id: string) {
+  return api.get<ApiResponse<{ ok: boolean }>>(`/suppliers/${id}/ping`)
+}
+
+/* ------------------------------------------------------------------ */
+/* Resellers                                                          */
+/* ------------------------------------------------------------------ */
+
+export function registerReseller(dto: RegisterDto) {
+  return api.post<ApiResponse<AuthResponse>>('/resellers/register', dto)
+}
+
+export function listResellers() {
+  return api.get<ApiResponse<User[]>>('/resellers')
+}
+
+export function getReseller(id: string) {
+  return api.get<ApiResponse<User>>(`/resellers/${id}`)
+}
+
+export function depositReseller(id: string, body: { amount: number }) {
+  return api.post<ApiResponse<{ balance: number }>>(`/resellers/${id}/deposit`, body)
+}
+
+export function resellerDashboard(body: { userId: string }) {
+  return api.post<ApiResponse<any>>('/resellers/me/dashboard', body)
+}
+
+/* ------------------------------------------------------------------ */
+/* Owners                                                             */
+/* ------------------------------------------------------------------ */
+
+export function ownerDashboard() {
+  return api.get<ApiResponse<any>>('/owner/dashboard')
+}
+
+export function ownerSalesReport(body: { startDate: string; endDate: string }) {
+  return api.post<ApiResponse<any>>('/owner/sales-report', body)
+}
+
+export function ownerProfitReport() {
+  return api.get<ApiResponse<any>>('/owner/profit-report')
+}
+
+export function manageAdmin(userId: string, body: { action: string }) {
+  return api.post<ApiResponse<any>>(`/owner/admins/${userId}`, body)
+}
+
+export function manageReseller(userId: string, body: { action: string }) {
+  return api.post<ApiResponse<any>>(`/owner/resellers/${userId}`, body)
+}
+
+export function listPaymentMethods() {
+  return api.get<ApiResponse<any[]>>('/owner/payment-methods')
+}
+
+/* ------------------------------------------------------------------ */
+/* Admins                                                             */
+/* ------------------------------------------------------------------ */
+
+export function adminListTransactions() {
+  return api.get<ApiResponse<Transaction[]>>('/admin/transactions')
+}
+
+export function adminGetTransaction(id: string) {
+  return api.get<ApiResponse<Transaction>>(`/admin/transactions/${id}`)
+}
+
+export function adminUpdateTransactionStatus(
+  id: string,
+  body: { status: string; adminId: string },
+) {
+  return api.patch<ApiResponse<Transaction>>(
+    `/admin/transactions/${id}/status`,
+    body,
+  )
+}
+
+export function adminListCustomers() {
+  return api.get<ApiResponse<User[]>>('/admin/customers')
+}
+
+export function adminHandleComplaint(
+  id: string,
+  body: { message: string; adminId: string },
+) {
+  return api.post<ApiResponse<any>>(`/admin/transactions/${id}/complaint`, body)
+}
+
+/* ------------------------------------------------------------------ */
+/* Users                                                              */
+/* ------------------------------------------------------------------ */
+
+export function listUsers() {
+  return api.get<ApiResponse<User[]>>('/users')
+}
+
+export function getUser(id: string) {
+  return api.get<ApiResponse<User>>(`/users/${id}`)
+}
+
+export function updateUser(id: string, dto: UpdateUserDto) {
+  return api.patch<ApiResponse<User>>(`/users/${id}`, dto)
+}
+
+export function changeUserRole(id: string, body: { role: UserRole }) {
+  return api.patch<ApiResponse<User>>(`/users/${id}/role`, body)
+}
+
+/* ------------------------------------------------------------------ */
+/* Notifications                                                      */
+/* ------------------------------------------------------------------ */
+
+export function listNotifications(body: { userId: string }) {
+  return api.get<ApiResponse<any[]>>('/notifications', { data: body });
+}
+
+export function markNotificationRead(id: string, body: { userId: string }) {
+  return api.post<ApiResponse<any>>(`/notifications/${id}/read`, body);
+}
+
+/* ------------------------------------------------------------------ */
+/* Digiflazz (dinonaktifkan sementara, utamakan Tokovoucher)          */
+/* ------------------------------------------------------------------ */
+
+// export interface DigiflazzPriceListDto {
+//   cmd: 'prepaid' | 'pasca';
+//   code?: string;
+//   category?: string;
+//   brand?: string;
+//   type?: string;
+// }
+//
+// export function digiflazzPriceList(params: DigiflazzPriceListDto) {
+//   return api.get<ApiResponse<any>>('/digiflazz/pricelist', { params });
+// }
+//
+// export function digiflazzPriceListPost(dto: DigiflazzPriceListDto) {
+//   return api.post<ApiResponse<any>>('/digiflazz/pricelist', dto);
+// }
+//
+// export function digiflazzSyncCatalog(dto: DigiflazzPriceListDto) {
+//   return api.post<ApiResponse<any>>('/digiflazz/sync-catalog', dto);
+// }
+//
+// export function digiflazzProductPriceByCode(code: string) {
+//   return api.get<ApiResponse<any>>(`/digiflazz/pricelist/${code}`);
+// }
+
+/* ------------------------------------------------------------------ */
+/* Tokovoucher (https://docs.tokovoucher.net)                         */
+/* ------------------------------------------------------------------ */
+
+export function tokovoucherMember() {
+  return api.get<ApiResponse<any>>('/tokovoucher/member');
+}
+
+export function tokovoucherProdukFull() {
+  return api.get<ApiResponse<any>>('/tokovoucher/produk/full');
+}
+
+export function tokovoucherProdukByCode(kode: string) {
+  return api.get<ApiResponse<any>>(`/tokovoucher/produk/code/${encodeURIComponent(kode)}`);
+}
+
+export function tokovoucherProdukCategory() {
+  return api.get<ApiResponse<any>>('/tokovoucher/produk/category');
+}
+
+export function tokovoucherProdukOperator(categoryId: string) {
+  return api.get<ApiResponse<any>>('/tokovoucher/produk/operator', {
+    params: { id: categoryId },
+  });
+}
+
+export function tokovoucherProdukJenis(operatorId: string) {
+  return api.get<ApiResponse<any>>('/tokovoucher/produk/jenis', {
+    params: { id: operatorId },
+  });
+}
+
+export function tokovoucherProdukList(idJenis: string) {
+  return api.get<ApiResponse<any>>('/tokovoucher/produk/list', {
+    params: { id_jenis: idJenis },
+  });
+}
+
+export function tokovoucherTransaksi(dto: {
+  ref_id: string;
+  produk: string;
+  tujuan: string;
+  server_id?: string;
+}) {
+  return api.post<ApiResponse<any>>('/tokovoucher/transaksi', dto);
+}
+
+export function tokovoucherTransaksiStatus(refId: string) {
+  return api.get<ApiResponse<any>>('/tokovoucher/transaksi/status', {
+    params: { ref_id: refId },
+  });
+}
+
+export interface CreateTokovoucherOrderDto {
+  supplierProductCode: string;
+  productName?: string;
+  brand?: string;
+  price: number;
+  userGameId: string;
+  userServerId?: string;
+  paymentMethod: 'QRIS' | 'BANK_TRANSFER' | 'E_WALLET' | 'RESELLER_BALANCE';
+  idempotencyKey?: string;
+}
+
+export function createTokovoucherOrder(dto: CreateTokovoucherOrderDto) {
+  return api.post<ApiResponse<any>>('/transactions/tokovoucher', dto);
+}
+
+export function confirmAndProcessTransaction(transactionId: string) {
+  return api.post<ApiResponse<any>>(`/transactions/${transactionId}/confirm-and-process`);
+}
+
+/* ------------------------------------------------------------------ */
+/* Complaints / Bantuan                                               */
+/* ------------------------------------------------------------------ */
+
+export function submitComplaint(dto: {
+  orderNumber?: string;
+  whatsapp?: string;
+  message: string;
+}) {
+  return api.post<ApiResponse<any>>('/admin/complaints', dto);
+}
+
+export function listComplaints() {
+  return api.get<ApiResponse<any[]>>('/admin/complaints');
+}
+
+export function replyComplaint(id: string, reply: string) {
+  return api.post<ApiResponse<any>>(`/admin/complaints/${id}/reply`, { reply });
+}

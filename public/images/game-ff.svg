@@ -1,0 +1,22 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="800" height="450" viewBox="0 0 800 450" preserveAspectRatio="xMidYMid slice">
+  <defs>
+    <linearGradient id="bg-ff" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#0B1B3B"/>
+      <stop offset="100%" stop-color="#132952"/>
+    </linearGradient>
+    <radialGradient id="glow-ff" cx="50%" cy="50%" r="50%">
+      <stop offset="0%" stop-color="#EE2B1E" stop-opacity="0.6"/>
+      <stop offset="100%" stop-color="#EE2B1E" stop-opacity="0"/>
+    </radialGradient>
+  </defs>
+  <rect width="800" height="450" fill="url(#bg-ff)" rx="12"/>
+  <circle cx="400" cy="225" r="200" fill="url(#glow-ff)"/>
+  <path d="M 200 140 L 260 180 L 200 220 L 140 180 Z" fill="#EE2B1E" opacity="0.9"/>
+  <path d="M 200 180 L 240 180 L 200 220 Z" fill="#FFFFFF" opacity="0.9"/>
+  <path d="M 480 140 L 540 180 L 480 220 L 420 180 Z" fill="#B91C1C" opacity="0.9"/>
+  <path d="M 480 180 L 520 180 L 480 220 Z" fill="#FFFFFF" opacity="0.9"/>
+  <circle cx="200" cy="340" r="24" fill="#FFFFFF" opacity="0.2"/>
+  <circle cx="600" cy="340" r="24" fill="#FFFFFF" opacity="0.2"/>
+  <text x="400" y="380" font-family="Inter, sans-serif" font-size="22" font-weight="800" fill="#FFFFFF" text-anchor="middle">Free Fire</text>
+  <text x="400" y="410" font-family="Inter, sans-serif" font-size="14" fill="#B8C7E0" text-anchor="middle">Diamond • Membership Mingguan &amp; Bulanan</text>
+</svg>

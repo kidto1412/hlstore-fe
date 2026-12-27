@@ -1,0 +1,66 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+@layer base {
+  html {
+    scroll-behavior: smooth;
+  }
+  body {
+    @apply bg-dark-surface text-dark-on-surface antialiased font-body;
+  }
+  h1, h2, h3, h4 {
+    @apply font-headline text-dark-on-surface;
+  }
+  h1 { @apply text-display-lg; }
+  h2 { @apply text-headline-lg; }
+  h3 { @apply text-title-lg; }
+  h4 { @apply text-title-md; }
+  p { @apply text-dark-on-surface-variant; }
+  a { @apply text-dark-primary hover:text-dark-inverse-primary transition-colors duration-state-change ease-state-change; }
+  input, select, textarea {
+    @apply font-body text-dark-on-surface placeholder-dark-outline;
+  }
+}
+
+@layer components {
+  .btn-primary {
+    @apply inline-flex items-center justify-center gap-gutter-sm px-gutter-md py-2.5 rounded bg-electric text-on-electric font-label text-label-lg hover:bg-navy transition-colors duration-state-change ease-state-change focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-electric focus-visible:ring-offset-2 disabled:opacity-50 disabled:pointer-events-none;
+  }
+  .btn-secondary {
+    @apply inline-flex items-center justify-center gap-gutter-sm px-gutter-md py-2 rounded bg-navy-surface text-on-navy border border-navy-surface font-label text-label-lg hover:bg-electric hover:text-on-electric transition-colors duration-state-change ease-state-change focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-electric focus-visible:ring-offset-2 disabled:opacity-50 disabled:pointer-events-none;
+  }
+  .input-field {
+    @apply w-full pl-10 pr-3 py-2 rounded bg-dark-surface-container-low border border-dark-outline-variant text-dark-on-surface font-mono text-mono-md placeholder-dark-outline focus:border-electric focus:ring-1 focus:ring-electric transition-colors duration-state-change ease-state-change;
+  }
+  .input-field-icon {
+    @apply relative flex items-center;
+  }
+  .input-field-icon input {
+    @apply pl-10;
+  }
+  .card {
+    @apply rounded-md bg-dark-surface-container-lowest border border-dark-outline-variant;
+  }
+  .card-interactive {
+    @apply card hover:border-electric hover:bg-dark-surface-container-low transition-colors duration-state-change ease-state-change;
+  }
+  .badge {
+    @apply inline-flex items-center rounded-full border px-2.5 py-0.5 font-label text-label-md transition-colors duration-state-change ease-state-change;
+  }
+  .badge-primary {
+    @apply badge border-electric bg-dark-surface-container-high text-dark-primary;
+  }
+  .badge-success {
+    @apply badge bg-success-container text-on-success-container border-success;
+  }
+  .material-icon {
+    @apply inline-block w-1em h-1em leading-none overflow-hidden whitespace-nowrap direction-ltr vertical-middle;
+  }
+}
+
+@layer utilities {
+  .text-balance {
+    text-wrap: balance;
+  }
+}

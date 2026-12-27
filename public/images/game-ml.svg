@@ -1,0 +1,22 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="800" height="450" viewBox="0 0 800 450" preserveAspectRatio="xMidYMid slice">
+  <defs>
+    <linearGradient id="bg-ml" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#0B1B3B"/>
+      <stop offset="100%" stop-color="#132952"/>
+    </linearGradient>
+    <radialGradient id="glow-ml" cx="50%" cy="50%" r="50%">
+      <stop offset="0%" stop-color="#2563EB" stop-opacity="0.6"/>
+      <stop offset="100%" stop-color="#2563EB" stop-opacity="0"/>
+    </radialGradient>
+  </defs>
+  <rect width="800" height="450" fill="url(#bg-ml)" rx="12"/>
+  <circle cx="400" cy="225" r="200" fill="url(#glow-ml)"/>
+  <path d="M 200 180 Q 250 120 320 150 L 340 180 Q 320 220 260 240 Z" fill="#2563EB" opacity="0.9"/>
+  <path d="M 240 200 L 280 200 L 260 240 Z" fill="#FFFFFF"/>
+  <path d="M 480 180 Q 530 120 600 150 L 620 180 Q 600 220 540 240 Z" fill="#1E3A8A" opacity="0.9"/>
+  <path d="M 520 200 L 560 200 L 540 240 Z" fill="#FFFFFF"/>
+  <circle cx="200" cy="340" r="24" fill="#FFFFFF" opacity="0.2"/>
+  <circle cx="600" cy="340" r="24" fill="#FFFFFF" opacity="0.2"/>
+  <text x="400" y="380" font-family="Inter, sans-serif" font-size="22" font-weight="800" fill="#FFFFFF" text-anchor="middle">Mobile Legends</text>
+  <text x="400" y="410" font-family="Inter, sans-serif" font-size="14" fill="#B8C7E0" text-anchor="middle">Diamond • Weekly Pass • Twilight Pass</text>
+</svg>

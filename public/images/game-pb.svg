@@ -1,0 +1,24 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="800" height="450" viewBox="0 0 800 450" preserveAspectRatio="xMidYMid slice">
+  <defs>
+    <linearGradient id="bg-pb" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#0B1B3B"/>
+      <stop offset="100%" stop-color="#132952"/>
+    </linearGradient>
+    <radialGradient id="glow-pb" cx="50%" cy="50%" r="50%">
+      <stop offset="0%" stop-color="#DC2626" stop-opacity="0.6"/>
+      <stop offset="100%" stop-color="#DC2626" stop-opacity="0"/>
+    </radialGradient>
+  </defs>
+  <rect width="800" height="450" fill="url(#bg-pb)" rx="12"/>
+  <circle cx="400" cy="225" r="200" fill="url(#glow-pb)"/>
+  <path d="M 180 160 L 260 160 L 240 200 L 200 240 L 160 200 Z" fill="#DC2626" opacity="0.9"/>
+  <rect x="190" y="170" width="20" height="30" rx="4" fill="#1E3A8A"/>
+  <path d="M 540 160 L 620 160 L 600 200 L 560 240 L 520 200 Z" fill="#B91C1C" opacity="0.9"/>
+  <rect x="530" y="170" width="20" height="30" rx="4" fill="#1E3A8A"/>
+  <rect x="200" y="280" width="200" height="40" rx="8" fill="#1E3A8A" opacity="0.8"/>
+  <text x="300" y="304" font-family="Inter, sans-serif" font-size="14" font-weight="700" fill="#FFFFFF" text-anchor="middle">TCash • Senjata</text>
+  <circle cx="200" cy="360" r="24" fill="#FFFFFF" opacity="0.2"/>
+  <circle cx="600" cy="360" r="24" fill="#FFFFFF" opacity="0.2"/>
+  <text x="400" y="395" font-family="Inter, sans-serif" font-size="22" font-weight="800" fill="#FFFFFF" text-anchor="middle">Point Blank</text>
+  <text x="400" y="425" font-family="Inter, sans-serif" font-size="14" fill="#B8C7E0" text-anchor="middle">TCash • Senjata • Karakter</text>
+</svg>
