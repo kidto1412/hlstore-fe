@@ -1,6 +1,6 @@
 "use client"
 
-import { Link, useNavigate } from "react-router-dom"
+import { Link, useNavigate, useLocation } from "react-router-dom"
 import { cn } from "@/lib/utils"
 import { useAuthStore } from "@/store"
 import {
@@ -15,7 +15,8 @@ export function Navbar() {
   const { user, logout } = useAuthStore()
   const navigate = useNavigate()
 
-  const isCustomer = user?.role === "CUSTOMER"
+  const role = String(user?.role || "").toLowerCase()
+  const isCustomer = role === "customer"
 
   return (
     <header className="sticky top-0 z-30 bg-navy border-b border-navy-surface">
@@ -70,17 +71,34 @@ export function Navbar() {
                     </div>
                   </button>
                 </DropdownMenuTrigger>
-                <DropdownMenuContent align="end" className="w-48">
+                <DropdownMenuContent align="end" className="w-52">
                   <DropdownMenuItem className="flex items-center gap-2" onSelect={() => navigate("/profile")}>
                     <UserIcon /> Profil Saya
                   </DropdownMenuItem>
-                  {isCustomer && (
+                  {role === "owner" && (
                     <>
-                      <DropdownMenuItem className="flex items-center gap-2" onSelect={() => navigate("/history")}>
-                        <HistoryIcon /> Riwayat Transaksi
+                      <DropdownMenuItem className="flex items-center gap-2" onSelect={() => navigate("/owner/dashboard")}>
+                        Dashboard Owner
                       </DropdownMenuItem>
-                      <DropdownMenuSeparator />
+                      <DropdownMenuItem className="flex items-center gap-2" onSelect={() => navigate("/owner/transaksi")}>
+                        Semua Transaksi (Retry)
+                      </DropdownMenuItem>
                     </>
+                  )}
+                  {(role === "admin" || role === "owner") && (
+                    <DropdownMenuItem className="flex items-center gap-2" onSelect={() => navigate("/admin/transaksi")}>
+                      Panel Admin
+                    </DropdownMenuItem>
+                  )}
+                  {(role === "reseller" || role === "owner") && (
+                    <DropdownMenuItem className="flex items-center gap-2" onSelect={() => navigate("/reseller/dashboard")}>
+                      Panel Reseller
+                    </DropdownMenuItem>
+                  )}
+                  {isCustomer && (
+                    <DropdownMenuItem className="flex items-center gap-2" onSelect={() => navigate("/history")}>
+                      <HistoryIcon /> Riwayat Transaksi
+                    </DropdownMenuItem>
                   )}
                   <DropdownMenuSeparator />
                   <DropdownMenuItem className="text-dark-error" onSelect={() => { logout(); navigate("/login") }}>
@@ -196,12 +214,14 @@ export function Footer() {
 }
 
 function SidebarItem({ to, icon, label, active }: { to: string; icon: React.ReactNode; label: string; active?: boolean }) {
+  const location = useLocation()
+  const isActive = active ?? location.pathname === to
   return (
     <Link
       to={to}
       className={cn(
         "px-3 py-2 rounded font-body text-label-lg flex items-center gap-gutter-sm transition-colors duration-state-change ease-state-change",
-        active ? "bg-dark-surface-container-low text-dark-primary" : "text-dark-on-surface-variant hover:bg-dark-surface-container-low",
+        isActive ? "bg-dark-surface-container-low text-dark-primary" : "text-dark-on-surface-variant hover:bg-dark-surface-container-low",
       )}
     >
       {icon}
@@ -227,7 +247,7 @@ export function OwnerSidebar() {
         <nav aria-label="Menu Owner" className="flex flex-col gap-1">
           <SidebarItem to="/owner/dashboard" icon={<span className="material-symbols-outlined text-title-md" aria-hidden="true">analytics</span>} label="Dashboard Penjualan" />
           <SidebarItem to="/owner/transaksi" icon={<span className="material-symbols-outlined text-title-md" aria-hidden="true">receipt_long</span>} label="Semua Transaksi" />
-          <SidebarItem to="/owner/harga" icon={<span className="material-symbols-outlined text-title-md" aria-hidden="true">inventory_2</span>} label="Produk & Margin" active />
+          <SidebarItem to="/owner/harga" icon={<span className="material-symbols-outlined text-title-md" aria-hidden="true">inventory_2</span>} label="Produk & Margin" />
           <SidebarItem to="/owner/api" icon={<span className="material-symbols-outlined text-title-md" aria-hidden="true">api</span>} label="API & Saldo Supplier" />
           <SidebarItem to="/owner/laporan-keuangan" icon={<span className="material-symbols-outlined text-title-md" aria-hidden="true">account_balance</span>} label="Laporan Keuangan" />
           <SidebarItem to="/owner/reseller" icon={<span className="material-symbols-outlined text-title-md" aria-hidden="true">group</span>} label="Kelola Reseller & Admin" />

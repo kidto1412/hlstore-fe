@@ -47,7 +47,13 @@ import ResellerProfit from "@/pages/reseller/Profit"
 function RequireAuth({ children, allowedRoles }: { children: React.ReactNode; allowedRoles?: string[] }) {
   const { isAuthenticated, user } = useAuthStore()
   if (!isAuthenticated) return <Navigate to="/login" replace />
-  if (allowedRoles && user && !allowedRoles.includes(user.role)) return <Navigate to="/" replace />
+  if (
+    allowedRoles &&
+    user &&
+    !allowedRoles.map((r) => r.toLowerCase()).includes(String(user.role).toLowerCase())
+  ) {
+    return <Navigate to="/" replace />
+  }
   return <>{children}</>
 }
 
@@ -96,6 +102,7 @@ export default function App() {
                       <Route path="dashboard" element={<OwnerDashboard />} />
                       <Route path="pemasukan" element={<OwnerSales />} />
                       <Route path="keuntungan" element={<OwnerProfit />} />
+                      <Route path="laporan-keuangan" element={<OwnerProfit />} />
                       <Route path="supplier-saldo" element={<OwnerSupplierBalance />} />
                       <Route path="api" element={<OwnerSupplierAPI />} />
                       <Route path="harga" element={<OwnerPriceSettings />} />
