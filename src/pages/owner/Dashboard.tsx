@@ -1,14 +1,14 @@
 import { useState, useEffect } from "react"
+import { useNavigate } from "react-router-dom"
 import { CardElevated } from "@/components/ui/card-elevated"
 import { Table, TableHeader, TableBody, TableRow, TableHead, TableCell } from "@/components/ui/table"
 import { Badge } from "@/components/ui/badge"
 import { formatRupiah } from "@/lib/utils"
-import { ownerDashboard, listTransactions, listPaymentMethods } from "@/lib/apiService"
+import { ownerDashboard, listTransactions, tokovoucherMember } from "@/lib/apiService"
 
 const apiStatus = [
-  { name: "API Mobile Legends", detail: "142ms • 99.8% Sukses", status: "Terhubung", variant: "success" },
-  { name: "API Free Fire", detail: "118ms • 99.9% Sukses", status: "Terhubung", variant: "success" },
-  { name: "API PUBG Mobile", detail: "310ms • Cek Antrean", status: "Lambat", variant: "warning" },
+  { name: "Tokovoucher API", detail: "Supplier Top-Up Game", status: "Aktif", variant: "success" },
+  { name: "Fintar Payment Gateway", detail: "QRIS, VA, Kartu", status: "Aktif", variant: "success" },
 ]
 
 interface KPI {
@@ -30,6 +30,7 @@ interface RecentTx {
 }
 
 export default function OwnerDashboard() {
+  const navigate = useNavigate()
   const [kpis, setKpis] = useState<KPI[]>([
     { label: "Omzet Bulan Ini", icon: "payments", iconColor: "text-dark-primary", value: "Rp 0", sub: "Memuat...", subVariant: "text-dark-on-surface-variant" },
     { label: "Modal Supplier", icon: "outbound", iconColor: "text-dark-on-surface-variant", value: "Rp 0", sub: "Memuat...", subVariant: "text-dark-on-surface-variant" },
@@ -41,11 +42,27 @@ export default function OwnerDashboard() {
 
   useEffect(() => {
     setLoading(true)
-    Promise.all([ownerDashboard(), listTransactions(), listPaymentMethods()])
-      .then(([dashRes, txRes, payRes]) => {
-        const dash: any = dashRes.data.data || {}
-        const txs: any[] = txRes.data.data || []
-        const recent: RecentTx[] = txs.slice(0, 3).map((tx: any) => ({
+    Promise.all([
+      ownerDashboard().catch(() => null),
+      listTransactions().catch(() => null),
+      tokovoucherMember().catch(() => null),
+    ])
+      .then(([dashRes, txRes, tvRes]) => {
+        const dash: any = dashRes?.data?.data || {}
+        const txs: any[] = Array.isArray(txRes?.data?.data) ? txRes!.data.data : []
+        const successTxs = txs.filter((tx: any) => tx.status === "SUCCESS")
+        const totalRevenue =
+          Number(dash?._sum?.customerPrice) ||
+          successTxs.reduce((s, tx) => s + Number(tx.customerPrice || 0), 0)
+        const netProfit =
+          Number(dash?._sum?.ownerProfit) ||
+          successTxs.reduce((s, tx) => s + Number(tx.ownerProfit || 0), 0)
+        const supplierCapital = Math.max(0, totalRevenue - netProfit)
+
+        const tvBody: any = tvRes?.data?.data || tvRes?.data || {}
+        const tvSaldo = Number(tvBody?.data?.saldo ?? tvBody?.saldo ?? 0)
+
+        const recent: RecentTx[] = txs.slice(0, 5).map((tx: any) => ({
           invoice: tx.orderNumber,
           product: tx.product?.name || tx.productId,
           type: tx.user?.role === "RESELLER" ? "Reseller" : "Pelanggan",
@@ -54,10 +71,10 @@ export default function OwnerDashboard() {
           variant: tx.status === "SUCCESS" ? "success" : tx.status === "FAILED" ? "error" : "warning",
         }))
         setKpis([
-          { label: "Omzet Bulan Ini", icon: "payments", iconColor: "text-dark-primary", value: formatRupiah(dash.totalRevenue || 0), sub: "+14,2% dibanding bulan lalu", subVariant: "text-success" },
-          { label: "Modal Supplier", icon: "outbound", iconColor: "text-dark-on-surface-variant", value: formatRupiah(dash.supplierCapital || 0), sub: `${txs.length} transaksi terproses`, subVariant: "text-dark-on-surface-variant" },
-          { label: "Keuntungan Bersih", icon: "trending_up", iconColor: "text-success", value: formatRupiah(dash.netProfit || 0), sub: "Rata-rata margin 9,25%", subVariant: "text-dark-on-surface-variant" },
-          { label: "Saldo API Supplier", icon: "account_balance_wallet", iconColor: "text-dark-primary", value: formatRupiah(dash.supplierBalance || 0), sub: "Batas aman min. Rp 5.000.000", subVariant: "text-dark-on-surface-variant" },
+          { label: "Omzet Transaksi Sukses", icon: "payments", iconColor: "text-dark-primary", value: formatRupiah(totalRevenue), sub: `${successTxs.length} pesanan sukses`, subVariant: "text-success" },
+          { label: "Modal Supplier", icon: "outbound", iconColor: "text-dark-on-surface-variant", value: formatRupiah(supplierCapital), sub: `${txs.length} total transaksi`, subVariant: "text-dark-on-surface-variant" },
+          { label: "Keuntungan Bersih", icon: "trending_up", iconColor: "text-success", value: formatRupiah(netProfit), sub: totalRevenue > 0 ? `Margin ${((netProfit / totalRevenue) * 100).toFixed(1)}%` : "0%", subVariant: "text-dark-on-surface-variant" },
+          { label: "Saldo Tokovoucher", icon: "account_balance_wallet", iconColor: "text-dark-primary", value: formatRupiah(Number.isFinite(tvSaldo) ? tvSaldo : 0), sub: tvSaldo >= 50000 ? "Saldo aman" : "Saldo menipis", subVariant: tvSaldo >= 50000 ? "text-success" : "text-dark-error" },
         ])
         setRecentTransactions(recent)
       })
@@ -79,8 +96,8 @@ export default function OwnerDashboard() {
             <span className="font-body text-label-md px-2.5 py-0.5 rounded-full bg-success-container text-on-success-container">Semua API Terhubung</span>
           </div>
           <div className="flex items-center gap-gutter-sm">
-            <button type="button" className="inline-flex items-center justify-center gap-gutter-sm px-gutter-md py-2 rounded bg-dark-surface-container-lowest text-dark-primary border border-dark-outline-variant font-body hover:bg-dark-surface-container-low transition-colors duration-state-change ease-state-change">Atur Margin Harga</button>
-            <button type="button" className="inline-flex items-center justify-center gap-gutter-sm px-gutter-md py-2 rounded bg-electric text-on-electric font-body hover:bg-navy transition-colors duration-state-change ease-state-change"><span className="material-symbols-outlined text-title-md" aria-hidden="true">add</span><span className="font-body text-label-lg">Deposit Supplier</span></button>
+            <button type="button" onClick={() => navigate("/owner/harga")} className="inline-flex items-center justify-center gap-gutter-sm px-gutter-md py-2 rounded bg-dark-surface-container-lowest text-dark-primary border border-dark-outline-variant font-body hover:bg-dark-surface-container-low transition-colors duration-state-change ease-state-change">Atur Margin Harga</button>
+            <button type="button" onClick={() => navigate("/owner/api")} className="inline-flex items-center justify-center gap-gutter-sm px-gutter-md py-2 rounded bg-electric text-on-electric font-body hover:bg-navy transition-colors duration-state-change ease-state-change"><span className="material-symbols-outlined text-title-md" aria-hidden="true">api</span><span className="font-body text-label-lg">Cek Saldo Supplier</span></button>
           </div>
         </header>
 
