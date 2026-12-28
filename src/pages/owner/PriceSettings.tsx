@@ -1,160 +1,239 @@
-import { CardElevated } from "@/components/ui/card-elevated"
-import { Table, TableHeader, TableBody, TableRow, TableHead, TableCell } from "@/components/ui/table"
+import { useEffect, useState } from "react"
+import { TableHeader, TableBody, TableRow, TableHead, TableCell } from "@/components/ui/table"
 import { Badge } from "@/components/ui/badge"
+import { Button } from "@/components/ui/button"
 import { formatRupiah } from "@/lib/utils"
+import { getGameMargins, saveGameMargins, type GameMarginRule } from "@/lib/apiService"
 
-const products = [
-  {
-    sku: "ML-86",
-    name: "MLBB 86 Diamonds",
-    supplier: "Rp 19.400",
-    publik: "Rp 21.500",
-    reseller: "Rp 19.800",
-    profit: "+ Rp 2.100",
-    status: "Aktif" as const,
-  },
-  {
-    sku: "ML-WDP",
-    name: "MLBB Weekly Diamond Pass",
-    supplier: "Rp 25.100",
-    publik: "Rp 28.000",
-    reseller: "Rp 25.900",
-    profit: "+ Rp 2.900",
-    status: "Aktif" as const,
-  },
-  {
-    sku: "ML-514",
-    name: "MLBB 514 Diamonds",
-    supplier: "Rp 115.200",
-    publik: "Rp 127.500",
-    reseller: "Rp 118.400",
-    profit: "+ Rp 12.300",
-    status: "Aktif" as const,
-  },
-]
+const SAMPLE_MODAL = 20000
 
 export default function OwnerPriceSettings() {
+  const [margins, setMargins] = useState<GameMarginRule[]>([])
+  const [loading, setLoading] = useState(true)
+  const [saving, setSaving] = useState(false)
+  const [feedback, setFeedback] = useState<{ type: "ok" | "err"; text: string } | null>(null)
+
+  const [globalPublicPct, setGlobalPublicPct] = useState(5)
+  const [globalResellerPct, setGlobalResellerPct] = useState(2)
+  const [globalFlatFee, setGlobalFlatFee] = useState(0)
+
+  const fetchMargins = () => {
+    setLoading(true)
+    getGameMargins()
+      .then((res) => {
+        setMargins(Array.isArray(res.data?.data) ? res.data.data : [])
+      })
+      .catch(() => setMargins([]))
+      .finally(() => setLoading(false))
+  }
+
+  useEffect(() => {
+    fetchMargins()
+  }, [])
+
+  const updateRow = (gameId: string, field: "publicMarginPct" | "resellerMarginPct" | "flatFee", value: number) => {
+    setMargins((prev) =>
+      prev.map((m) => (m.gameId === gameId ? { ...m, [field]: Number.isFinite(value) ? value : 0 } : m)),
+    )
+  }
+
+  const applyGlobal = () => {
+    setMargins((prev) =>
+      prev.map((m) => ({
+        ...m,
+        publicMarginPct: globalPublicPct,
+        resellerMarginPct: globalResellerPct,
+        flatFee: globalFlatFee,
+      })),
+    )
+    setFeedback({
+      type: "ok",
+      text: "Margin global diterapkan ke semua game di tabel. Klik 'Simpan Semua Margin' untuk menyimpan ke server.",
+    })
+  }
+
+  const handleSave = async () => {
+    setSaving(true)
+    setFeedback(null)
+    try {
+      const res = await saveGameMargins(
+        margins.map((m) => ({
+          gameId: m.gameId,
+          publicMarginPct: m.publicMarginPct,
+          resellerMarginPct: m.resellerMarginPct,
+          flatFee: m.flatFee,
+        })),
+      )
+      setMargins(Array.isArray(res.data?.data) ? res.data.data : margins)
+      setFeedback({
+        type: "ok",
+        text: "Margin per katalog game berhasil disimpan dan langsung aktif di halaman produk pelanggan.",
+      })
+    } catch (err: any) {
+      setFeedback({
+        type: "err",
+        text: err.response?.data?.message || err.message || "Gagal menyimpan margin",
+      })
+    } finally {
+      setSaving(false)
+    }
+  }
+
   return (
-    <div className="min-h-[1024px] flex bg-dark-surface">
-
-      <div className="flex-1 flex flex-col min-w-0">
-        <header className="h-16 bg-dark-surface-container-lowest border-b border-dark-outline-variant px-gutter-lg flex items-center justify-between gap-gutter-md">
-          <h1 className="font-headline text-title-lg text-dark-on-surface">
-            Kelola Produk, Harga Jual &amp; Margin Keuntungan
+    <div className="flex flex-col gap-gutter-lg">
+      <header className="flex flex-wrap items-center justify-between gap-gutter-md">
+        <div>
+          <h1 className="font-headline text-headline-lg text-dark-on-surface">
+            Pengaturan Margin per Katalog Game
           </h1>
-          <div className="flex items-center gap-gutter-sm">
-            <button
-              type="button"
-              className="inline-flex items-center justify-center gap-gutter-sm px-gutter-md py-2 rounded bg-dark-surface-container-lowest text-dark-primary border border-dark-outline-variant font-body hover:bg-dark-surface-container-low transition-colors duration-state-change ease-state-change"
-            >
-              Sinkron API Supplier
-            </button>
-            <button
-              type="button"
-              className="inline-flex items-center justify-center gap-gutter-sm px-gutter-md py-2.5 rounded bg-electric text-on-electric font-body hover:bg-navy transition-colors duration-state-change ease-state-change"
-            >
-              Simpan Semua Harga
-            </button>
-          </div>
-        </header>
+          <p className="font-body text-body-sm text-dark-on-surface-variant">
+            Harga jual otomatis dihitung dari modal live Tokovoucher + margin game di bawah ini.
+          </p>
+        </div>
+        <Button type="button" onClick={handleSave} disabled={saving || loading}>
+          {saving ? "Menyimpan..." : "Simpan Semua Margin"}
+        </Button>
+      </header>
 
-        <main className="p-gutter-lg flex flex-col gap-gutter-lg">
-          {/* Pengaturan Margin Global */}
-          <section className="p-gutter-lg rounded-md bg-dark-surface-container-lowest border border-dark-outline-variant grid grid-cols-1 md:grid-cols-3 gap-gutter-md items-end">
-            <label className="flex flex-col gap-1.5">
-              <span className="font-body text-label-md text-dark-on-surface">Margin Harga Publik (%)</span>
-              <input
-                type="number"
-                defaultValue="10.5"
-                step="0.5"
-                className="w-full px-3 py-2 rounded bg-dark-surface-container-lowest border border-dark-outline-variant text-dark-on-surface font-mono text-mono-md focus:border-light-primary focus:ring-1 focus:ring-light-primary"
-              />
-            </label>
-            <label className="flex flex-col gap-1.5">
-              <span className="font-body text-label-md text-dark-on-surface">Margin Harga Reseller (%)</span>
-              <input
-                type="number"
-                defaultValue="4.0"
-                step="0.5"
-                className="w-full px-3 py-2 rounded bg-dark-surface-container-lowest border border-dark-outline-variant text-dark-on-surface font-mono text-mono-md focus:border-light-primary focus:ring-1 focus:ring-light-primary"
-              />
-            </label>
-            <button
-              type="button"
-              className="inline-flex items-center justify-center gap-gutter-sm px-gutter-md py-2.5 rounded bg-electric text-on-electric font-body hover:bg-navy transition-colors duration-state-change ease-state-change"
-            >
-              Terapkan ke Game Terpilih
-            </button>
-          </section>
+      {feedback && (
+        <div
+          className={`rounded-md border p-3 text-body-sm ${
+            feedback.type === "ok"
+              ? "border-success bg-success-container text-on-success-container"
+              : "border-error bg-error-container text-on-error-container"
+          }`}
+        >
+          {feedback.text}
+        </div>
+      )}
 
-          {/* Tabel Produk & Harga */}
-          <section className="p-gutter-lg rounded-md bg-dark-surface-container-lowest border border-dark-outline-variant flex flex-col gap-gutter-md">
-            <div className="flex flex-wrap items-center justify-between gap-gutter-sm">
-              <div className="flex items-center gap-gutter-sm">
-                <button type="button" className="px-3 py-1.5 rounded-full bg-electric text-on-electric font-body text-label-md">
-                  Mobile Legends
-                </button>
-                <button type="button" className="px-3 py-1.5 rounded-full bg-dark-surface-container-lowest border border-dark-outline-variant text-dark-on-surface-variant font-body text-label-md">
-                  Free Fire
-                </button>
-                <button type="button" className="px-3 py-1.5 rounded-full bg-dark-surface-container-lowest border border-dark-outline-variant text-dark-on-surface-variant font-body text-label-md">
-                  PUBG Mobile
-                </button>
-              </div>
-              <span className="font-body text-body-sm text-dark-on-surface-variant">
-                Menampilkan produk aktif dari API supplier
-              </span>
-            </div>
+      {/* Pengaturan Margin Global */}
+      <section className="p-gutter-lg rounded-md bg-dark-surface-container-lowest border border-dark-outline-variant grid grid-cols-1 md:grid-cols-4 gap-gutter-md items-end">
+        <label className="flex flex-col gap-1.5">
+          <span className="font-body text-label-md text-dark-on-surface">Default Margin Publik (%)</span>
+          <input
+            type="number"
+            min={0}
+            step={0.5}
+            value={globalPublicPct}
+            onChange={(e) => setGlobalPublicPct(Number(e.target.value))}
+            className="w-full px-3 py-2 rounded bg-dark-surface-container-low border border-dark-outline-variant text-dark-on-surface font-mono text-mono-md"
+          />
+        </label>
+        <label className="flex flex-col gap-1.5">
+          <span className="font-body text-label-md text-dark-on-surface">Default Margin Reseller (%)</span>
+          <input
+            type="number"
+            min={0}
+            step={0.5}
+            value={globalResellerPct}
+            onChange={(e) => setGlobalResellerPct(Number(e.target.value))}
+            className="w-full px-3 py-2 rounded bg-dark-surface-container-low border border-dark-outline-variant text-dark-on-surface font-mono text-mono-md"
+          />
+        </label>
+        <label className="flex flex-col gap-1.5">
+          <span className="font-body text-label-md text-dark-on-surface">Biaya Tetap Tambahan (Rp)</span>
+          <input
+            type="number"
+            min={0}
+            step={100}
+            value={globalFlatFee}
+            onChange={(e) => setGlobalFlatFee(Number(e.target.value))}
+            className="w-full px-3 py-2 rounded bg-dark-surface-container-low border border-dark-outline-variant text-dark-on-surface font-mono text-mono-md"
+          />
+        </label>
+        <Button type="button" variant="secondary" onClick={applyGlobal}>
+          Terapkan ke Semua Game
+        </Button>
+      </section>
 
-            <div className="w-full rounded-md bg-dark-surface-container-lowest border border-dark-outline-variant overflow-x-auto">
-              <table className="w-full text-left border-collapse">
-                <TableHeader>
-                  <TableRow>
-                    <TableHead>Kode &amp; Produk</TableHead>
-                    <TableHead className="text-right">Modal Supplier</TableHead>
-                    <TableHead className="text-right">Harga Publik</TableHead>
-                    <TableHead className="text-right">Harga Reseller</TableHead>
-                    <TableHead className="text-right">Untung Publik</TableHead>
-                    <TableHead>Status</TableHead>
-                  </TableRow>
-                </TableHeader>
-                <TableBody>
-                  {products.map((p) => (
-                    <TableRow key={p.sku}>
+      {/* Tabel Margin per Game */}
+      <section className="p-gutter-lg rounded-md bg-dark-surface-container-lowest border border-dark-outline-variant flex flex-col gap-gutter-md">
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          <h2 className="font-headline text-title-lg text-dark-on-surface">
+            Daftar Margin per Game ({margins.length})
+          </h2>
+          <span className="font-body text-body-sm text-dark-on-surface-variant">
+            Simulasi dihitung dari contoh modal {formatRupiah(SAMPLE_MODAL)}
+          </span>
+        </div>
+
+        {loading ? (
+          <p className="text-body-md text-dark-on-surface-variant py-6 text-center">Memuat aturan margin...</p>
+        ) : (
+          <div className="w-full overflow-x-auto">
+            <table className="w-full text-left border-collapse">
+              <TableHeader>
+                <TableRow>
+                  <TableHead>Katalog Game</TableHead>
+                  <TableHead>Margin Publik (%)</TableHead>
+                  <TableHead>Margin Reseller (%)</TableHead>
+                  <TableHead>Biaya Tetap (Rp)</TableHead>
+                  <TableHead className="text-right">Simulasi Publik</TableHead>
+                  <TableHead className="text-right">Simulasi Reseller</TableHead>
+                  <TableHead className="text-right">Untung Publik</TableHead>
+                </TableRow>
+              </TableHeader>
+              <TableBody>
+                {margins.map((m) => {
+                  const simPublik = Math.ceil(SAMPLE_MODAL * (1 + m.publicMarginPct / 100)) + m.flatFee
+                  const simReseller = Math.ceil(SAMPLE_MODAL * (1 + m.resellerMarginPct / 100)) + m.flatFee
+                  const untung = simPublik - SAMPLE_MODAL
+                  return (
+                    <TableRow key={m.gameId}>
                       <TableCell>
                         <div className="flex flex-col">
-                          <span className="font-body text-body-md text-dark-on-surface">{p.name}</span>
-                          <span className="font-mono text-mono-md text-dark-on-surface-variant">SKU: {p.sku}</span>
+                          <span className="font-body text-body-md font-medium text-dark-on-surface">{m.gameName}</span>
+                          <span className="font-mono text-body-sm text-dark-on-surface-variant">{m.gameCode}</span>
                         </div>
                       </TableCell>
-                      <TableCell className="text-right">
-                        <span className="font-body text-body-md text-dark-on-surface-variant tabular-nums">{p.supplier}</span>
-                      </TableCell>
-                      <TableCell className="text-right">
-                        <span className="font-body text-label-lg text-dark-on-surface tabular-nums">{p.publik}</span>
-                      </TableCell>
-                      <TableCell className="text-right">
-                        <span className="font-body text-label-lg text-dark-primary tabular-nums">{p.reseller}</span>
-                      </TableCell>
-                      <TableCell className="text-right">
-                        <span className={`font-body text-label-md tabular-nums ${p.profit.startsWith("+") ? "text-success" : "text-dark-on-surface-variant"}`}>
-                          {p.profit}
-                        </span>
+                      <TableCell>
+                        <input
+                          type="number"
+                          min={0}
+                          step={0.5}
+                          value={m.publicMarginPct}
+                          onChange={(e) => updateRow(m.gameId, "publicMarginPct", Number(e.target.value))}
+                          className="w-24 px-2.5 py-1.5 rounded bg-dark-surface-container-low border border-dark-outline-variant text-dark-on-surface font-mono text-mono-md"
+                        />
                       </TableCell>
                       <TableCell>
-                        <Badge variant="success">
-                          <span className="w-1.5 h-1.5 rounded-full bg-success" aria-hidden="true"></span>
-                          {p.status}
-                        </Badge>
+                        <input
+                          type="number"
+                          min={0}
+                          step={0.5}
+                          value={m.resellerMarginPct}
+                          onChange={(e) => updateRow(m.gameId, "resellerMarginPct", Number(e.target.value))}
+                          className="w-24 px-2.5 py-1.5 rounded bg-dark-surface-container-low border border-dark-outline-variant text-dark-on-surface font-mono text-mono-md"
+                        />
+                      </TableCell>
+                      <TableCell>
+                        <input
+                          type="number"
+                          min={0}
+                          step={100}
+                          value={m.flatFee}
+                          onChange={(e) => updateRow(m.gameId, "flatFee", Number(e.target.value))}
+                          className="w-28 px-2.5 py-1.5 rounded bg-dark-surface-container-low border border-dark-outline-variant text-dark-on-surface font-mono text-mono-md"
+                        />
+                      </TableCell>
+                      <TableCell className="text-right">
+                        <span className="font-mono text-body-md text-dark-on-surface tabular-nums">{formatRupiah(simPublik)}</span>
+                      </TableCell>
+                      <TableCell className="text-right">
+                        <span className="font-mono text-body-md text-dark-primary tabular-nums">{formatRupiah(simReseller)}</span>
+                      </TableCell>
+                      <TableCell className="text-right">
+                        <Badge variant="success">+ {formatRupiah(untung)}</Badge>
                       </TableCell>
                     </TableRow>
-                  ))}
-                </TableBody>
-              </table>
-            </div>
-          </section>
-        </main>
-      </div>
+                  )
+                })}
+              </TableBody>
+            </table>
+          </div>
+        )}
+      </section>
     </div>
   )
 }

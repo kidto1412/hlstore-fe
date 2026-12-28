@@ -44,6 +44,7 @@ export default function Checkout() {
   const productName = searchParams.get("name") || productCode || "Top-Up Game"
   const brand = searchParams.get("brand") || ""
   const price = Math.max(0, Number(searchParams.get("max_price") || 0))
+  const supplierPrice = Math.max(0, Number(searchParams.get("supplier_price") || 0))
   const userIdGame = searchParams.get("userid") || ""
   const serverId = searchParams.get("server") || ""
 
@@ -126,6 +127,7 @@ export default function Checkout() {
         productName,
         brand,
         price,
+        supplierPrice: supplierPrice > 0 ? supplierPrice : undefined,
         userGameId: userIdGame,
         userServerId: serverId || undefined,
         paymentMethod,

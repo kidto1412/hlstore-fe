@@ -354,6 +354,7 @@ export interface CreateTokovoucherOrderDto {
   productName?: string;
   brand?: string;
   price: number;
+  supplierPrice?: number;
   userGameId: string;
   userServerId?: string;
   paymentMethod: string;
@@ -384,6 +385,27 @@ export function listFintarPaymentMethods() {
 
 export function syncFintarPayment(paymentId: string) {
   return api.post<ApiResponse<any>>(`/payments/${paymentId}/sync-fintar`);
+}
+
+/* ------------------------------------------------------------------ */
+/* Margin per Katalog Game                                            */
+/* ------------------------------------------------------------------ */
+
+export interface GameMarginRule {
+  gameId: string;
+  gameCode: string;
+  gameName: string;
+  publicMarginPct: number;
+  resellerMarginPct: number;
+  flatFee: number;
+}
+
+export function getGameMargins() {
+  return api.get<ApiResponse<GameMarginRule[]>>('/owner/margins');
+}
+
+export function saveGameMargins(margins: Array<Pick<GameMarginRule, 'gameId' | 'publicMarginPct' | 'resellerMarginPct' | 'flatFee'>>) {
+  return api.post<ApiResponse<GameMarginRule[]>>('/owner/margins', { margins });
 }
 
 /* ------------------------------------------------------------------ */

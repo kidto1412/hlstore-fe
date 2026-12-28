@@ -11,6 +11,8 @@ import { formatRupiah } from "@/lib/utils"
 import {
   tokovoucherProdukByCode,
   listGames,
+  getGameMargins,
+  type GameMarginRule,
 } from "@/lib/apiService"
 import { MobileHeader, BottomNav } from "@/components/mobile/Shell"
 
@@ -111,6 +113,7 @@ export default function ProductDetail() {
 
   const rawGameParam = searchParams.get("game") ?? ""
   const [games, setGames] = useState<BackendGame[]>([])
+  const [margins, setMargins] = useState<GameMarginRule[]>([])
   const [gamesLoading, setGamesLoading] = useState(true)
   const [gameFilter, setGameFilter] = useState(rawGameParam)
 
@@ -119,11 +122,14 @@ export default function ProductDetail() {
   useEffect(() => {
     let cancelled = false
     setGamesLoading(true)
-    listGames()
-      .then((res) => {
+    Promise.all([listGames(), getGameMargins().catch(() => null)])
+      .then(([gamesRes, marginsRes]) => {
         if (cancelled) return
-        const list: BackendGame[] = Array.isArray(res.data?.data) ? res.data.data : []
+        const list: BackendGame[] = Array.isArray(gamesRes.data?.data) ? gamesRes.data.data : []
         setGames(list)
+        if (marginsRes?.data?.data && Array.isArray(marginsRes.data.data)) {
+          setMargins(marginsRes.data.data)
+        }
         const looksLikeUuid = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(rawGameParam)
         if (looksLikeUuid) {
           const match = list.find((g) => g.id === rawGameParam)
@@ -245,7 +251,23 @@ export default function ProductDetail() {
       .finally(() => setPriceLoading(false))
   }, [selected])
 
-  const total = selected ? (latestPrice ?? selected.price) : 0
+  const activeMargin = margins.find(
+    (m) =>
+      normalize(m.gameName) === normalize(gameFilter) ||
+      normalize(m.gameCode) === normalize(gameFilter),
+  )
+
+  const calcSellingPrice = (basePrice: number): number => {
+    const pct =
+      user?.role === "RESELLER"
+        ? (activeMargin?.resellerMarginPct ?? 2)
+        : (activeMargin?.publicMarginPct ?? 5)
+    const flat = activeMargin?.flatFee ?? 0
+    return Math.ceil(basePrice * (1 + pct / 100)) + flat
+  }
+
+  const baseTotal = selected ? (latestPrice ?? selected.price) : 0
+  const total = selected ? calcSellingPrice(baseTotal) : 0
 
   if (loading) {
     return (
@@ -347,7 +369,7 @@ export default function ProductDetail() {
                     </CardTitle>
                     <Badge variant="secondary">{product.brand}</Badge>
                     <div className="mt-gutter-sm text-body-md font-semibold text-dark-on-surface">
-                      {formatRupiah(product.price)}
+                      {formatRupiah(calcSellingPrice(product.price))}
                     </div>
                   </CardHeader>
                   <CardContent className="pt-0 flex items-end justify-between">
@@ -381,7 +403,7 @@ export default function ProductDetail() {
                     {selected.product_name}
                   </span>
                   <span className="font-semibold text-dark-on-surface">
-                    {formatRupiah(selected.price)}
+                    {formatRupiah(calcSellingPrice(selected.price))}
                   </span>
                 </div>
                 <div className="flex justify-between text-body-sm text-dark-on-surface-variant">
@@ -424,7 +446,7 @@ export default function ProductDetail() {
                   onClick={() => {
                     if (!selected || !userIdGame) return
                     navigate(
-                      `/checkout?product=${encodeURIComponent(selected.buyer_sku_code)}&name=${encodeURIComponent(selected.product_name)}&userid=${encodeURIComponent(userIdGame)}&server=${encodeURIComponent(serverId)}&brand=${encodeURIComponent(selected.brand || gameFilter)}&max_price=${latestPrice ?? selected.price}`,
+                      `/checkout?product=${encodeURIComponent(selected.buyer_sku_code)}&name=${encodeURIComponent(selected.product_name)}&userid=${encodeURIComponent(userIdGame)}&server=${encodeURIComponent(serverId)}&brand=${encodeURIComponent(selected.brand || gameFilter)}&max_price=${total}&supplier_price=${baseTotal}`,
                     )
                   }}
                   disabled={!selected || !userIdGame}
@@ -515,7 +537,7 @@ export default function ProductDetail() {
                           </CardTitle>
                           <Badge variant="secondary">{product.brand}</Badge>
                           <div className="mt-gutter-sm text-body-md font-semibold text-dark-on-surface">
-                            {formatRupiah(product.price)}
+                            {formatRupiah(calcSellingPrice(product.price))}
                           </div>
                         </CardHeader>
                         <CardContent className="pt-0 flex items-end justify-between">
@@ -552,7 +574,7 @@ export default function ProductDetail() {
                             {selected.product_name}
                           </span>
                           <span className="font-semibold text-dark-on-surface">
-                            {formatRupiah(selected.price)}
+                            {formatRupiah(calcSellingPrice(selected.price))}
                           </span>
                         </div>
                         <div className="flex justify-between text-body-sm text-dark-on-surface-variant">
@@ -595,7 +617,7 @@ export default function ProductDetail() {
                           onClick={() => {
                             if (!selected || !userIdGame) return
                             navigate(
-                              `/checkout?product=${encodeURIComponent(selected.buyer_sku_code)}&name=${encodeURIComponent(selected.product_name)}&userid=${encodeURIComponent(userIdGame)}&server=${encodeURIComponent(serverId)}&brand=${encodeURIComponent(selected.brand || gameFilter)}&max_price=${latestPrice ?? selected.price}`,
+                              `/checkout?product=${encodeURIComponent(selected.buyer_sku_code)}&name=${encodeURIComponent(selected.product_name)}&userid=${encodeURIComponent(userIdGame)}&server=${encodeURIComponent(serverId)}&brand=${encodeURIComponent(selected.brand || gameFilter)}&max_price=${total}&supplier_price=${baseTotal}`,
                             )
                           }}
                           disabled={!selected || !userIdGame}
