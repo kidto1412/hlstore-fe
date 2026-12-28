@@ -50,8 +50,11 @@ export default function Register() {
         phone: regPhone,
         role: "CUSTOMER",
       })
-      const { user, token } = res.data.data
-      setAuth(user, token)
+      const payload = res.data.data as any
+      const user = payload.user
+      const accessToken = payload.token || payload.accessToken || ""
+      localStorage.setItem("token", accessToken)
+      setAuth(user, accessToken)
       navigate(roleToPath[user.role] || "/")
     } catch (err: any) {
       setError(
@@ -77,8 +80,11 @@ export default function Register() {
         phone: resellerPhone,
         role: "RESELLER",
       })
-      const { user, token } = res.data.data
-      setAuth(user, token)
+      const payload = res.data.data as any
+      const user = payload.user
+      const accessToken = payload.token || payload.accessToken || ""
+      localStorage.setItem("token", accessToken)
+      setAuth(user, accessToken)
       navigate(roleToPath[user.role] || "/")
     } catch (err: any) {
       setError(

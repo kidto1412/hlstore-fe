@@ -22,8 +22,11 @@ export default function Login() {
     }
     try {
       const res = await login({ email, password })
-      const { user, token } = res.data.data
-      setAuth(user, token)
+      const payload = res.data.data as any
+      const user = payload.user
+      const accessToken = payload.token || payload.accessToken || ""
+      localStorage.setItem("token", accessToken)
+      setAuth(user, accessToken)
       const roleToPath: Record<string, string> = {
         CUSTOMER: "/",
         OWNER: "/owner/dashboard",

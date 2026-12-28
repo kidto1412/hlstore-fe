@@ -9,8 +9,22 @@ export const api = axios.create({
   },
 })
 
+function getStoredToken(): string | null {
+  if (typeof window === 'undefined') return null
+  const direct = localStorage.getItem('token')
+  if (direct && direct !== 'undefined' && direct !== 'null') return direct
+  try {
+    const persisted = JSON.parse(localStorage.getItem('topup-auth') || '{}')
+    const tok = persisted?.state?.token
+    if (tok && tok !== 'undefined' && tok !== 'null') return tok
+  } catch {
+    // ignore
+  }
+  return null
+}
+
 api.interceptors.request.use((config: InternalAxiosRequestConfig) => {
-  const token = localStorage.getItem('token')
+  const token = getStoredToken()
   if (token && config.headers) {
     config.headers.Authorization = `Bearer ${token}`
   }
@@ -23,7 +37,8 @@ api.interceptors.response.use(
     if (err.response?.status === 401) {
       localStorage.removeItem('token')
       localStorage.removeItem('user')
-      if (typeof window !== 'undefined') {
+      localStorage.removeItem('topup-auth')
+      if (typeof window !== 'undefined' && window.location.pathname !== '/login') {
         window.location.href = '/login'
       }
     }
