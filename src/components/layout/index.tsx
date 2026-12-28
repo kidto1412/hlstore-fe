@@ -246,6 +246,7 @@ export function OwnerSidebar() {
 
         <nav aria-label="Menu Owner" className="flex flex-col gap-1">
           <SidebarItem to="/owner/dashboard" icon={<span className="material-symbols-outlined text-title-md" aria-hidden="true">analytics</span>} label="Dashboard Penjualan" />
+          <SidebarItem to="/owner/katalog-game" icon={<span className="material-symbols-outlined text-title-md" aria-hidden="true">sports_esports</span>} label="Katalog Game" />
           <SidebarItem to="/owner/transaksi" icon={<span className="material-symbols-outlined text-title-md" aria-hidden="true">receipt_long</span>} label="Semua Transaksi" />
           <SidebarItem to="/owner/harga" icon={<span className="material-symbols-outlined text-title-md" aria-hidden="true">inventory_2</span>} label="Produk & Margin" />
           <SidebarItem to="/owner/api" icon={<span className="material-symbols-outlined text-title-md" aria-hidden="true">api</span>} label="API & Saldo Supplier" />
