@@ -3,12 +3,13 @@ import { TableHeader, TableBody, TableRow, TableHead, TableCell } from "@/compon
 import { Badge } from "@/components/ui/badge"
 import { Button } from "@/components/ui/button"
 import { formatRupiah } from "@/lib/utils"
-import { getGameMargins, saveGameMargins, type GameMarginRule } from "@/lib/apiService"
+import { getGameMargins, listGames, saveGameMargins, type GameMarginRule } from "@/lib/apiService"
 
 const SAMPLE_MODAL = 20000
 
 export default function OwnerPriceSettings() {
   const [margins, setMargins] = useState<GameMarginRule[]>([])
+  const [selectedGameId, setSelectedGameId] = useState<string>("ALL")
   const [loading, setLoading] = useState(true)
   const [saving, setSaving] = useState(false)
   const [feedback, setFeedback] = useState<{ type: "ok" | "err"; text: string } | null>(null)
@@ -17,14 +18,52 @@ export default function OwnerPriceSettings() {
   const [globalResellerPct, setGlobalResellerPct] = useState(2)
   const [globalFlatFee, setGlobalFlatFee] = useState(0)
 
-  const fetchMargins = () => {
+  const fetchMargins = async () => {
     setLoading(true)
-    getGameMargins()
-      .then((res) => {
-        setMargins(Array.isArray(res.data?.data) ? res.data.data : [])
-      })
-      .catch(() => setMargins([]))
-      .finally(() => setLoading(false))
+    try {
+      const res = await getGameMargins()
+      const list = Array.isArray(res.data?.data) ? res.data.data : []
+      if (list.length > 0) {
+        setMargins(list)
+        return
+      }
+      // Fallback jika tabel Game masih kosong / endpoint baru belum terisi
+      const gamesRes = await listGames()
+      const games = Array.isArray(gamesRes.data?.data) ? gamesRes.data.data : []
+      setMargins(
+        games.map((g: any) => ({
+          gameId: g.id,
+          gameCode: g.code,
+          gameName: g.name,
+          publicMarginPct: 5,
+          resellerMarginPct: 2,
+          flatFee: 0,
+        })),
+      )
+    } catch {
+      try {
+        const gamesRes = await listGames()
+        const games = Array.isArray(gamesRes.data?.data) ? gamesRes.data.data : []
+        setMargins(
+          games.map((g: any) => ({
+            gameId: g.id,
+            gameCode: g.code,
+            gameName: g.name,
+            publicMarginPct: 5,
+            resellerMarginPct: 2,
+            flatFee: 0,
+          })),
+        )
+        setFeedback({
+          type: "err",
+          text: "Endpoint /api/owner/margins belum aktif di backend. Pastikan backend di VPS sudah git pull, npm run build, dan pm2 reload.",
+        })
+      } catch {
+        setMargins([])
+      }
+    } finally {
+      setLoading(false)
+    }
   }
 
   useEffect(() => {
@@ -149,10 +188,24 @@ export default function OwnerPriceSettings() {
 
       {/* Tabel Margin per Game */}
       <section className="p-gutter-lg rounded-md bg-dark-surface-container-lowest border border-dark-outline-variant flex flex-col gap-gutter-md">
-        <div className="flex flex-wrap items-center justify-between gap-2">
-          <h2 className="font-headline text-title-lg text-dark-on-surface">
-            Daftar Margin per Game ({margins.length})
-          </h2>
+        <div className="flex flex-wrap items-center justify-between gap-3">
+          <div className="flex flex-wrap items-center gap-3">
+            <h2 className="font-headline text-title-lg text-dark-on-surface">
+              Daftar Margin per Game ({margins.length})
+            </h2>
+            <select
+              value={selectedGameId}
+              onChange={(e) => setSelectedGameId(e.target.value)}
+              className="px-3 py-1.5 rounded bg-dark-surface-container-low border border-dark-outline-variant text-dark-on-surface font-body text-body-sm"
+            >
+              <option value="ALL">Semua Katalog Game</option>
+              {margins.map((m) => (
+                <option key={m.gameId} value={m.gameId}>
+                  {m.gameName}
+                </option>
+              ))}
+            </select>
+          </div>
           <span className="font-body text-body-sm text-dark-on-surface-variant">
             Simulasi dihitung dari contoh modal {formatRupiah(SAMPLE_MODAL)}
           </span>
@@ -175,7 +228,7 @@ export default function OwnerPriceSettings() {
                 </TableRow>
               </TableHeader>
               <TableBody>
-                {margins.map((m) => {
+                {(selectedGameId === "ALL" ? margins : margins.filter((m) => m.gameId === selectedGameId)).map((m) => {
                   const simPublik = Math.ceil(SAMPLE_MODAL * (1 + m.publicMarginPct / 100)) + m.flatFee
                   const simReseller = Math.ceil(SAMPLE_MODAL * (1 + m.resellerMarginPct / 100)) + m.flatFee
                   const untung = simPublik - SAMPLE_MODAL
