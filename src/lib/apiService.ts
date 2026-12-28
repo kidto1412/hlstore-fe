@@ -171,8 +171,16 @@ export function depositReseller(id: string, body: { amount: number }) {
   return api.post<ApiResponse<{ balance: number }>>(`/resellers/${id}/deposit`, body)
 }
 
-export function resellerDashboard(body: { userId: string }) {
-  return api.post<ApiResponse<any>>('/resellers/me/dashboard', body)
+export function resellerDashboard() {
+  return api.get<ApiResponse<any>>('/resellers/me/dashboard')
+}
+
+export function createResellerSelfDeposit(body: { amount: number; paymentMethod?: string }) {
+  return api.post<ApiResponse<any>>('/resellers/me/deposit', body)
+}
+
+export function syncResellerSelfDeposit(depositId: string) {
+  return api.post<ApiResponse<any>>(`/resellers/me/deposit/${depositId}/sync`)
 }
 
 /* ------------------------------------------------------------------ */

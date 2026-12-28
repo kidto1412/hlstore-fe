@@ -1,97 +1,112 @@
+import { useEffect, useState } from "react"
 import { CardElevated } from "@/components/ui/card-elevated"
-import { Table, TableHeader, TableBody, TableRow, TableHead, TableCell } from "@/components/ui/table"
-import { Badge } from "@/components/ui/badge"
-
-const monthly = [
-  { month: "Desember 2026", sales: 45, revenue: "Rp 2.250.000", margin: "Rp 350.000" },
-  { month: "November 2026", sales: 38, revenue: "Rp 1.900.000", margin: "Rp 290.000" },
-  { month: "Oktober 2026", sales: 52, revenue: "Rp 2.600.000", margin: "Rp 410.000" },
-  { month: "September 2026", sales: 41, revenue: "Rp 2.050.000", margin: "Rp 320.000" },
-]
+import { TableHeader, TableBody, TableRow, TableHead, TableCell } from "@/components/ui/table"
+import { formatRupiah } from "@/lib/utils"
+import { listTransactions } from "@/lib/apiService"
 
 export default function ResellerProfit() {
+  const [markupPct, setMarkupPct] = useState(5)
+  const [txs, setTxs] = useState<any[]>([])
+  const [loading, setLoading] = useState(true)
+
+  useEffect(() => {
+    setLoading(true)
+    listTransactions()
+      .then((res) => {
+        const all = Array.isArray(res.data?.data) ? res.data.data : []
+        setTxs(all.filter((t: any) => t.status === "SUCCESS"))
+      })
+      .catch(() => setTxs([]))
+      .finally(() => setLoading(false))
+  }, [])
+
+  const totalCost = txs.reduce((s, t) => s + Number(t.customerPrice || 0), 0)
+  const totalSell = txs.reduce(
+    (s, t) => s + Math.ceil(Number(t.customerPrice || 0) * (1 + markupPct / 100)),
+    0,
+  )
+  const totalProfit = totalSell - totalCost
+
   return (
-    <div className="min-h-[1024px] flex bg-dark-surface">
-
-      <div className="flex-1 flex flex-col min-w-0">
-        <header className="h-16 bg-dark-surface-container-lowest border-b border-dark-outline-variant px-gutter-lg flex items-center justify-between gap-gutter-md">
-          <h1 className="font-headline text-title-lg text-dark-on-surface">Kalkulator Keuntungan</h1>
+    <div className="flex flex-col gap-gutter-lg">
+      <header className="flex flex-wrap items-center justify-between gap-gutter-md">
+        <div>
+          <h1 className="font-headline text-headline-lg text-dark-on-surface">Perhitungan Keuntungan Reseller</h1>
           <p className="font-body text-body-sm text-dark-on-surface-variant">
-            Selisih antara harga jual ke end-user dan harga beli dari sistem.
+            Selisih antara harga jual Anda ke end-user dan harga beli reseller dari transaksi sukses.
           </p>
-        </header>
+        </div>
+        <label className="flex items-center gap-2 text-body-sm text-dark-on-surface">
+          <span>Margin Jual Anda (%):</span>
+          <input
+            type="number"
+            min={0}
+            step={0.5}
+            value={markupPct}
+            onChange={(e) => setMarkupPct(Number(e.target.value) || 0)}
+            className="w-20 px-2.5 py-1.5 rounded bg-dark-surface-container-low border border-dark-outline-variant font-mono"
+          />
+        </label>
+      </header>
 
-        <main className="p-gutter-lg flex flex-col gap-gutter-lg">
-          {/* KPI Cards */}
-          <section className="grid grid-cols-1 md:grid-cols-3 gap-gutter-md items-stretch">
-            <CardElevated className="h-full">
-              <header className="flex items-center justify-between">
-                <h2 className="font-body text-label-md text-dark-on-surface-variant">Total Keuntungan</h2>
-                <span className="material-symbols-outlined text-title-md text-success" aria-hidden="true">
-                  trending_up
-                </span>
-              </header>
-              <p className="font-headline text-title-lg text-success tabular-nums">Rp 1.370.000</p>
-              <span className="font-body text-body-sm text-dark-on-surface-variant">Margin reseller kumulatif</span>
-            </CardElevated>
-            <CardElevated className="h-full">
-              <header className="flex items-center justify-between">
-                <h2 className="font-body text-label-md text-dark-on-surface-variant">Total Pendapatan</h2>
-                <span className="material-symbols-outlined text-title-md text-dark-primary" aria-hidden="true">
-                  shopping_cart
-                </span>
-              </header>
-              <p className="font-headline text-title-lg text-dark-on-surface tabular-nums">Rp 8.800.000</p>
-              <span className="font-body text-body-sm text-dark-on-surface-variant">Pendapatan dari transaksi</span>
-            </CardElevated>
-            <CardElevated className="h-full">
-              <header className="flex items-center justify-between">
-                <h2 className="font-body text-label-md text-dark-on-surface-variant">Transaksi</h2>
-                <span className="material-symbols-outlined text-title-md text-dark-primary" aria-hidden="true">
-                  credit_card
-                </span>
-              </header>
-              <p className="font-headline text-title-lg text-dark-on-surface tabular-nums">176</p>
-              <span className="font-body text-body-sm text-dark-on-surface-variant">Jumlah transaksi reseller</span>
-            </CardElevated>
-          </section>
+      <section className="grid grid-cols-1 md:grid-cols-3 gap-gutter-md items-stretch">
+        <CardElevated className="h-full">
+          <h2 className="font-body text-label-md text-dark-on-surface-variant">Estimasi Keuntungan</h2>
+          <p className="font-headline text-title-lg text-success tabular-nums">{formatRupiah(totalProfit)}</p>
+          <span className="font-body text-body-sm text-dark-on-surface-variant">Dari {txs.length} transaksi sukses</span>
+        </CardElevated>
+        <CardElevated className="h-full">
+          <h2 className="font-body text-label-md text-dark-on-surface-variant">Total Penjualan End-User</h2>
+          <p className="font-headline text-title-lg text-dark-on-surface tabular-nums">{formatRupiah(totalSell)}</p>
+          <span className="font-body text-body-sm text-dark-on-surface-variant">Dengan margin {markupPct}%</span>
+        </CardElevated>
+        <CardElevated className="h-full">
+          <h2 className="font-body text-label-md text-dark-on-surface-variant">Total Modal Beli Reseller</h2>
+          <p className="font-headline text-title-lg text-dark-primary tabular-nums">{formatRupiah(totalCost)}</p>
+          <span className="font-body text-body-sm text-dark-on-surface-variant">Terbayar ke sistem</span>
+        </CardElevated>
+      </section>
 
-          {/* Keuntungan per Bulan */}
-          <section className="p-gutter-lg rounded-md bg-dark-surface-container-lowest border border-dark-outline-variant flex flex-col gap-gutter-md">
-            <h2 className="font-headline text-title-lg text-dark-on-surface">Keuntungan per Bulan</h2>
-            <div className="w-full rounded-md bg-dark-surface-container-lowest border border-dark-outline-variant overflow-x-auto">
-              <table className="w-full text-left border-collapse">
-                <TableHeader>
-                  <TableRow>
-                    <TableHead>Bulan</TableHead>
-                    <TableHead className="text-right">Jumlah Transaksi</TableHead>
-                    <TableHead className="text-right">Pendapatan</TableHead>
-                    <TableHead className="text-right">Margin Reseller</TableHead>
-                  </TableRow>
-                </TableHeader>
-                <TableBody>
-                  {monthly.map((m) => (
-                    <TableRow key={m.month}>
-                      <TableCell>
-                        <span className="font-body text-body-md text-dark-on-surface">{m.month}</span>
-                      </TableCell>
-                      <TableCell className="text-right">
-                        <span className="font-body text-body-md text-dark-on-surface">{m.sales}</span>
-                      </TableCell>
-                      <TableCell className="text-right">
-                        <span className="font-body text-body-md text-dark-on-surface tabular-nums">{m.revenue}</span>
-                      </TableCell>
-                      <TableCell className="text-right">
-                        <span className="font-body text-label-md text-success tabular-nums">{m.margin}</span>
-                      </TableCell>
+      <section className="p-gutter-lg rounded-md bg-dark-surface-container-lowest border border-dark-outline-variant">
+        <div className="w-full overflow-x-auto">
+          <table className="w-full text-left border-collapse">
+            <TableHeader>
+              <TableRow>
+                <TableHead>Invoice</TableHead>
+                <TableHead>Produk</TableHead>
+                <TableHead className="text-right">Harga Beli</TableHead>
+                <TableHead className="text-right">Harga Jual ({markupPct}%)</TableHead>
+                <TableHead className="text-right">Keuntungan</TableHead>
+              </TableRow>
+            </TableHeader>
+            <TableBody>
+              {loading ? (
+                <TableRow>
+                  <td colSpan={5} className="px-4 py-6 text-center text-body-sm text-dark-on-surface-variant">Memuat...</td>
+                </TableRow>
+              ) : txs.length === 0 ? (
+                <TableRow>
+                  <td colSpan={5} className="px-4 py-6 text-center text-body-sm text-dark-on-surface-variant">Belum ada transaksi sukses.</td>
+                </TableRow>
+              ) : (
+                txs.map((t) => {
+                  const buy = Number(t.customerPrice || 0)
+                  const sell = Math.ceil(buy * (1 + markupPct / 100))
+                  return (
+                    <TableRow key={t.id}>
+                      <TableCell><span className="font-mono text-mono-md text-dark-on-surface">{t.orderNumber}</span></TableCell>
+                      <TableCell><span className="font-body text-body-md text-dark-on-surface">{t.product?.name || t.productId}</span></TableCell>
+                      <TableCell className="text-right"><span className="font-mono text-body-md text-dark-on-surface-variant tabular-nums">{formatRupiah(buy)}</span></TableCell>
+                      <TableCell className="text-right"><span className="font-mono text-body-md text-dark-on-surface tabular-nums">{formatRupiah(sell)}</span></TableCell>
+                      <TableCell className="text-right"><span className="font-mono text-label-md text-success tabular-nums">+ {formatRupiah(sell - buy)}</span></TableCell>
                     </TableRow>
-                  ))}
-                </TableBody>
-              </table>
-            </div>
-          </section>
-        </main>
-      </div>
+                  )
+                })
+              )}
+            </TableBody>
+          </table>
+        </div>
+      </section>
     </div>
   )
 }
