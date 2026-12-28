@@ -94,6 +94,8 @@ export default function Checkout() {
       : methods
 
   const [paymentMethod, setPaymentMethod] = useState<string>("qris")
+  const [guestName, setGuestName] = useState("")
+  const [guestEmail, setGuestEmail] = useState("")
   const [submitting, setSubmitting] = useState(false)
   const [checkingStatus, setCheckingStatus] = useState(false)
   const [error, setError] = useState("")
@@ -113,10 +115,6 @@ export default function Checkout() {
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault()
     setError("")
-    if (!user) {
-      setError("Silakan login terlebih dahulu")
-      return
-    }
     if (!productCode || !userIdGame) {
       setError("Data pesanan tidak lengkap")
       return
@@ -131,6 +129,12 @@ export default function Checkout() {
         userGameId: userIdGame,
         userServerId: serverId || undefined,
         paymentMethod,
+        ...(user
+          ? {}
+          : {
+              customerName: guestName.trim() || undefined,
+              customerEmail: guestEmail.trim() || undefined,
+            }),
       })
       const payload = res.data?.data
       const tx = payload?.transaction
@@ -139,8 +143,18 @@ export default function Checkout() {
         navigate("/history")
         return
       }
+      const orderNum = tx?.orderNumber || pg?.externalReference || "-"
+      if (!user && orderNum !== "-") {
+        try {
+          const prev: string[] = JSON.parse(localStorage.getItem("hlstore_guest_orders") || "[]")
+          const next = [orderNum, ...prev.filter((o) => o !== orderNum)].slice(0, 20)
+          localStorage.setItem("hlstore_guest_orders", JSON.stringify(next))
+        } catch {
+          // ignore storage errors
+        }
+      }
       setCreatedOrder({
-        orderNumber: tx?.orderNumber || pg?.externalReference || "-",
+        orderNumber: orderNum,
         paymentId: payload?.payment?.id || "",
         status: tx?.status || "PAYMENT_PENDING",
         paymentStatus: tx?.paymentStatus || "PENDING",
@@ -341,7 +355,7 @@ export default function Checkout() {
             variant="primary"
             className="px-gutter-lg py-2.5"
             onClick={handleSubmit}
-            disabled={!user || submitting}
+            disabled={submitting}
           >
             {submitting ? "Memproses..." : "Bayar Sekarang "}
             <span className="material-symbols-outlined text-title-md" aria-hidden="true">arrow_forward</span>
@@ -458,6 +472,31 @@ export default function Checkout() {
               </div>
             </div>
 
+            {!user && (
+              <div className="rounded-md bg-dark-surface-container-lowest border border-dark-outline-variant p-gutter-lg mb-gutter-lg space-y-gutter-sm">
+                <h3 className="font-body text-title-md text-dark-on-surface">Info Pembeli (Opsional untuk Guest)</h3>
+                <p className="font-body text-body-sm text-dark-on-surface-variant">
+                  Anda bisa langsung bayar tanpa login. Isi nama/email jika ingin tercantum di Virtual Account atau bukti pembayaran.
+                </p>
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-gutter-sm">
+                  <input
+                    type="text"
+                    placeholder="Nama (opsional)"
+                    value={guestName}
+                    onChange={(e) => setGuestName(e.target.value)}
+                    className="w-full px-3 py-2 rounded bg-dark-surface-container-low border border-dark-outline-variant text-dark-on-surface text-body-sm"
+                  />
+                  <input
+                    type="email"
+                    placeholder="Email (opsional)"
+                    value={guestEmail}
+                    onChange={(e) => setGuestEmail(e.target.value)}
+                    className="w-full px-3 py-2 rounded bg-dark-surface-container-low border border-dark-outline-variant text-dark-on-surface text-body-sm"
+                  />
+                </div>
+              </div>
+            )}
+
             {/* Pilih Metode Pembayaran */}
             <div className="rounded-md bg-dark-surface-container-lowest border border-dark-outline-variant p-gutter-lg mb-gutter-lg">
               <h3 className="font-body text-title-md text-dark-on-surface mb-gutter-md">Pilih Metode Pembayaran</h3>
@@ -515,7 +554,7 @@ export default function Checkout() {
                 variant="primary"
                 className="px-gutter-lg"
                 onClick={handleSubmit}
-                disabled={!user || submitting}
+                disabled={submitting}
               >
                 {submitting ? "Memproses..." : "Lanjutkan Pembayaran "}
                 <span className="material-symbols-outlined text-title-md" aria-hidden="true">arrow_forward</span>

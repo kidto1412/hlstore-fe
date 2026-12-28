@@ -75,12 +75,13 @@ export default function App() {
           <Route path="/register" element={<Register />} />
           <Route path="/katalog" element={<Catalog />} />
           <Route path="/produk" element={<ProductDetail />} />
-          <Route path="/checkout" element={<RequireAuth allowedRoles={["customer", "reseller"]}><Checkout /></RequireAuth>} />
+          <Route path="/checkout" element={<Checkout />} />
           <Route path="/bantuan" element={<Help />} />
+          <Route path="/history" element={<History />} />
+          <Route path="/cek-transaksi" element={<History />} />
 
           {/* Customer */}
-          <Route path="/history" element={<RequireAuth allowedRoles={["customer", "reseller"]}><History /></RequireAuth>} />
-          <Route path="/profile" element={<RequireAuth allowedRoles={["customer"]}><Profile /></RequireAuth>} />
+          <Route path="/profile" element={<RequireAuth allowedRoles={["customer", "reseller"]}><Profile /></RequireAuth>} />
 
           {/* Owner */}
           <Route

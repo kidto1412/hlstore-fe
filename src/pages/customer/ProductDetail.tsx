@@ -422,10 +422,6 @@ export default function ProductDetail() {
                 <Button
                   className="w-full py-3"
                   onClick={() => {
-                    if (!user) {
-                      navigate("/login")
-                      return
-                    }
                     if (!selected || !userIdGame) return
                     navigate(
                       `/checkout?product=${encodeURIComponent(selected.buyer_sku_code)}&name=${encodeURIComponent(selected.product_name)}&userid=${encodeURIComponent(userIdGame)}&server=${encodeURIComponent(serverId)}&brand=${encodeURIComponent(selected.brand || gameFilter)}&max_price=${latestPrice ?? selected.price}`,
@@ -597,10 +593,6 @@ export default function ProductDetail() {
                         <Button
                           className="w-full py-3"
                           onClick={() => {
-                            if (!user) {
-                              navigate("/login")
-                              return
-                            }
                             if (!selected || !userIdGame) return
                             navigate(
                               `/checkout?product=${encodeURIComponent(selected.buyer_sku_code)}&name=${encodeURIComponent(selected.product_name)}&userid=${encodeURIComponent(userIdGame)}&server=${encodeURIComponent(serverId)}&brand=${encodeURIComponent(selected.brand || gameFilter)}&max_price=${latestPrice ?? selected.price}`,

@@ -357,11 +357,17 @@ export interface CreateTokovoucherOrderDto {
   userGameId: string;
   userServerId?: string;
   paymentMethod: string;
+  customerName?: string;
+  customerEmail?: string;
   idempotencyKey?: string;
 }
 
 export function createTokovoucherOrder(dto: CreateTokovoucherOrderDto) {
   return api.post<ApiResponse<any>>('/transactions/tokovoucher', dto);
+}
+
+export function trackTransaction(orderNumber: string) {
+  return api.get<ApiResponse<any>>(`/transactions/track/${encodeURIComponent(orderNumber.trim())}`);
 }
 
 export function confirmAndProcessTransaction(transactionId: string) {
