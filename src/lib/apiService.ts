@@ -420,6 +420,18 @@ export function saveGameMargins(margins: Array<Pick<GameMarginRule, 'gameId' | '
 /* Complaints / Bantuan                                               */
 /* ------------------------------------------------------------------ */
 
+export function listAdminTransactions() {
+  return api.get<ApiResponse<any[]>>('/admin/transactions')
+}
+
+export function updateAdminTransactionStatus(id: string, body: { status: string; adminId: string }) {
+  return api.patch<ApiResponse<any>>(`/admin/transactions/${id}/status`, body)
+}
+
+export function listAdminCustomers() {
+  return api.get<ApiResponse<any[]>>('/admin/customers')
+}
+
 export function submitComplaint(dto: {
   orderNumber?: string;
   whatsapp?: string;
