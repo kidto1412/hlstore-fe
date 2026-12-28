@@ -1,24 +1,28 @@
 import { useState, useEffect } from "react"
-import { CardElevated } from "@/components/ui/card-elevated"
-import { Table, TableHeader, TableBody, TableRow, TableHead, TableCell } from "@/components/ui/table"
+import { TableHeader, TableBody, TableRow, TableHead, TableCell } from "@/components/ui/table"
 import { Badge } from "@/components/ui/badge"
-import { listTransactions } from "@/lib/apiService"
+import { Button } from "@/components/ui/button"
+import { listTransactions, confirmAndProcessTransaction } from "@/lib/apiService"
 import { formatRupiah } from "@/lib/utils"
 
 interface TxRow {
   id: string
   orderNumber: string
   productName: string
+  userGameId: string
   amount: number
   status: string
-  variant: "success" | "warning" | "error"
+  paymentStatus: string
+  failedReason?: string | null
 }
 
 export default function OwnerTransactionMgmt() {
   const [txs, setTxs] = useState<TxRow[]>([])
   const [loading, setLoading] = useState(true)
+  const [retryingId, setRetryingId] = useState<string | null>(null)
+  const [feedback, setFeedback] = useState("")
 
-  useEffect(() => {
+  const fetchTransactions = () => {
     setLoading(true)
     listTransactions()
       .then((res) => {
@@ -28,72 +32,137 @@ export default function OwnerTransactionMgmt() {
             id: tx.id,
             orderNumber: tx.orderNumber,
             productName: tx.product?.name || tx.productId,
+            userGameId: tx.userServerId ? `${tx.userGameId} (${tx.userServerId})` : tx.userGameId,
             amount: tx.customerPrice,
             status: tx.status,
-            variant:
-              tx.status === "SUCCESS"
-                ? "success"
-                : tx.status === "FAILED"
-                  ? "error"
-                  : "warning",
+            paymentStatus: tx.paymentStatus,
+            failedReason: tx.failedReason,
           })),
         )
       })
       .catch(() => setTxs([]))
       .finally(() => setLoading(false))
+  }
+
+  useEffect(() => {
+    fetchTransactions()
   }, [])
 
-  if (loading) {
-    return <div className="min-h-[1024px] flex bg-dark-surface"><div className="text-center py-gutter-xl"><span className="material-symbols-outlined text-4xl text-dark-outline-variant mb-gutter-md block">hourglass_empty</span><p className="font-body text-body-md text-dark-on-surface-variant">Memuat transaksi...</p></div></div>
+  const handleRetry = async (tx: TxRow) => {
+    setRetryingId(tx.id)
+    setFeedback("")
+    try {
+      await confirmAndProcessTransaction(tx.id)
+      setFeedback(`Transaksi ${tx.orderNumber} berhasil diproses ulang ke Tokovoucher.`)
+      fetchTransactions()
+    } catch (err: any) {
+      setFeedback(err.response?.data?.message || err.message || `Gagal memproses ulang ${tx.orderNumber}`)
+    } finally {
+      setRetryingId(null)
+    }
   }
 
   return (
-    <div className="min-h-[1024px] flex bg-dark-surface">
-      <aside className="w-64 min-h-[1024px] bg-dark-surface-container-lowest border-r border-dark-outline-variant flex flex-col justify-between p-gutter-md shrink-0">
-        <div className="flex flex-col gap-gutter-lg">
-          <div className="flex items-center justify-between px-2">
-            <a href="/" className="flex items-center gap-gutter-sm">
-              <span className="w-8 h-8 rounded bg-electric text-on-electric flex items-center justify-center">
-                <span className="material-symbols-outlined text-title-md" style={{ fontVariationSettings: "'FILL' 1" }} aria-hidden="true">bolt</span>
-              </span>
-              <span className="font-headline text-title-lg text-dark-on-surface">HLSTORE</span>
-            </a>
-            <span className="font-body text-label-sm px-2 py-0.5 rounded-full bg-electric text-on-electric">Owner</span>
-          </div>
-          <nav aria-label="Menu Owner" className="flex flex-col gap-1">
-            <a href="#" className="px-3 py-2 rounded text-dark-on-surface-variant hover:bg-dark-surface-container-low font-body text-label-lg flex items-center gap-gutter-sm"><span className="material-symbols-outlined text-title-md" aria-hidden="true">analytics</span> Dashboard Penjualan</a>
-            <a href="#" className="px-3 py-2 rounded bg-dark-surface-container-low text-dark-primary font-body text-label-lg flex items-center gap-gutter-sm"><span className="material-symbols-outlined text-title-md" aria-hidden="true">receipt_long</span> Semua Transaksi</a>
-            <a href="#" className="px-3 py-2 rounded text-dark-on-surface-variant hover:bg-dark-surface-container-low font-body text-label-lg flex items-center gap-gutter-sm"><span className="material-symbols-outlined text-title-md" aria-hidden="true">inventory_2</span> Produk & Margin</a>
-            <a href="#" className="px-3 py-2 rounded text-dark-on-surface-variant hover:bg-dark-surface-container-low font-body text-label-lg flex items-center gap-gutter-sm"><span className="material-symbols-outlined text-title-md" aria-hidden="true">api</span> API & Saldo Supplier</a>
-            <a href="#" className="px-3 py-2 rounded text-dark-on-surface-variant hover:bg-dark-surface-container-low font-body text-label-lg flex items-center gap-gutter-sm"><span className="material-symbols-outlined text-title-md" aria-hidden="true">account_balance</span> Laporan Keuangan</a>
-            <a href="#" className="px-3 py-2 rounded text-dark-on-surface-variant hover:bg-dark-surface-container-low font-body text-label-lg flex items-center gap-gutter-sm"><span className="material-symbols-outlined text-title-md" aria-hidden="true">group</span> Kelola Reseller & Admin</a>
-            <a href="#" className="px-3 py-2 rounded text-dark-on-surface-variant hover:bg-dark-surface-container-low font-body text-label-lg flex items-center gap-gutter-sm"><span className="material-symbols-outlined text-title-md" aria-hidden="true">payments</span> Metode Pembayaran</a>
-          </nav>
+    <div className="flex flex-col gap-gutter-lg">
+      <header className="flex flex-wrap items-center justify-between gap-gutter-md">
+        <div>
+          <h1 className="font-headline text-headline-lg text-dark-on-surface">Semua Transaksi</h1>
+          <p className="font-body text-body-sm text-dark-on-surface-variant">
+            Pantau seluruh transaksi dan proses ulang (retry) pesanan yang gagal di supplier.
+          </p>
         </div>
-        <div className="p-3 rounded-md bg-dark-surface-container-low border border-dark-outline-variant flex items-center gap-gutter-sm">
-          <span className="w-9 h-9 rounded-full bg-electric text-on-electric font-headline text-label-lg flex items-center justify-center shrink-0">OW</span>
-          <div className="flex flex-col min-w-0">
-            <span className="font-body text-label-md text-dark-on-surface">Pemilik Utama</span>
-            <span className="font-body text-body-sm text-dark-on-surface-variant">Akses Penuh Sistem</span>
-          </div>
+        <Button type="button" variant="secondary" size="sm" onClick={fetchTransactions}>
+          Muat Ulang
+        </Button>
+      </header>
+
+      {feedback && (
+        <div className="rounded-md border border-electric bg-dark-surface-container-low p-3 text-body-sm text-dark-on-surface">
+          {feedback}
         </div>
-      </aside>
+      )}
 
-      <div className="flex-1 flex flex-col min-w-0">
-        <header className="h-16 bg-dark-surface-container-lowest border-b border-dark-outline-variant px-gutter-lg flex items-center justify-between gap-gutter-md">
-          <h1 className="font-headline text-title-lg text-dark-on-surface">Semua Transaksi</h1>
-          <p className="font-body text-body-sm text-dark-on-surface-variant">Pantau seluruh transaksi dari pelanggan dan reseller.</p>
-        </header>
-
-        <main className="p-gutter-lg flex flex-col gap-gutter-lg">
-          <section className="p-gutter-lg rounded-md bg-dark-surface-container-lowest border border-dark-outline-variant flex flex-col gap-gutter-md">
-            <div className="text-center py-gutter-xl">
-              <span className="material-symbols-outlined text-4xl text-dark-outline-variant mb-gutter-md block">hourglass_empty</span>
-              <p className="font-body text-body-md text-dark-on-surface-variant">Memuat transaksi...</p>
-            </div>
-          </section>
-        </main>
-      </div>
+      <section className="p-gutter-lg rounded-md bg-dark-surface-container-lowest border border-dark-outline-variant flex flex-col gap-gutter-md">
+        {loading ? (
+          <div className="text-center py-gutter-xl">
+            <span className="material-symbols-outlined text-4xl text-dark-outline-variant mb-gutter-md block">hourglass_empty</span>
+            <p className="font-body text-body-md text-dark-on-surface-variant">Memuat transaksi...</p>
+          </div>
+        ) : (
+          <div className="w-full overflow-x-auto">
+            <table className="w-full text-left border-collapse">
+              <TableHeader>
+                <TableRow>
+                  <TableHead>Invoice</TableHead>
+                  <TableHead>Produk</TableHead>
+                  <TableHead>Tujuan</TableHead>
+                  <TableHead className="text-right">Total</TableHead>
+                  <TableHead>Pembayaran</TableHead>
+                  <TableHead>Status Top-Up</TableHead>
+                  <TableHead>Catatan</TableHead>
+                  <TableHead className="text-right">Aksi</TableHead>
+                </TableRow>
+              </TableHeader>
+              <TableBody>
+                {txs.length === 0 ? (
+                  <TableRow>
+                    <td colSpan={8} className="px-4 py-6 text-center text-body-sm text-dark-on-surface-variant">
+                      Belum ada transaksi.
+                    </td>
+                  </TableRow>
+                ) : (
+                  txs.map((tx) => {
+                    const txVariant =
+                      tx.status === "SUCCESS" ? "success" : tx.status === "FAILED" ? "error" : "warning"
+                    const payVariant =
+                      tx.paymentStatus === "SUCCESS" ? "success" : tx.paymentStatus === "FAILED" ? "error" : "warning"
+                    const canRetry = tx.status === "FAILED" || (tx.paymentStatus === "SUCCESS" && tx.status !== "SUCCESS")
+                    return (
+                      <TableRow key={tx.id}>
+                        <TableCell>
+                          <span className="font-mono text-mono-md text-dark-on-surface">{tx.orderNumber}</span>
+                        </TableCell>
+                        <TableCell>
+                          <span className="font-body text-body-md text-dark-on-surface">{tx.productName}</span>
+                        </TableCell>
+                        <TableCell>
+                          <span className="font-mono text-mono-md text-dark-on-surface-variant">{tx.userGameId}</span>
+                        </TableCell>
+                        <TableCell className="text-right">
+                          <span className="font-body text-body-md text-dark-on-surface tabular-nums">{formatRupiah(tx.amount)}</span>
+                        </TableCell>
+                        <TableCell>
+                          <Badge variant={payVariant}>{tx.paymentStatus}</Badge>
+                        </TableCell>
+                        <TableCell>
+                          <Badge variant={txVariant}>{tx.status}</Badge>
+                        </TableCell>
+                        <TableCell>
+                          <span className="font-body text-body-sm text-dark-on-surface-variant">{tx.failedReason || "—"}</span>
+                        </TableCell>
+                        <TableCell className="text-right">
+                          {canRetry ? (
+                            <Button
+                              type="button"
+                              size="sm"
+                              onClick={() => handleRetry(tx)}
+                              disabled={retryingId === tx.id}
+                            >
+                              {retryingId === tx.id ? "Memproses..." : "Retry Top-Up"}
+                            </Button>
+                          ) : (
+                            <span className="text-body-sm text-dark-outline-variant">—</span>
+                          )}
+                        </TableCell>
+                      </TableRow>
+                    )
+                  })
+                )}
+              </TableBody>
+            </table>
+          </div>
+        )}
+      </section>
     </div>
   )
 }
