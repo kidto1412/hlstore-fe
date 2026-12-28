@@ -356,7 +356,7 @@ export interface CreateTokovoucherOrderDto {
   price: number;
   userGameId: string;
   userServerId?: string;
-  paymentMethod: 'QRIS' | 'BANK_TRANSFER' | 'E_WALLET' | 'RESELLER_BALANCE';
+  paymentMethod: string;
   idempotencyKey?: string;
 }
 
@@ -366,6 +366,18 @@ export function createTokovoucherOrder(dto: CreateTokovoucherOrderDto) {
 
 export function confirmAndProcessTransaction(transactionId: string) {
   return api.post<ApiResponse<any>>(`/transactions/${transactionId}/confirm-and-process`);
+}
+
+/* ------------------------------------------------------------------ */
+/* Fintar Payment Gateway                                             */
+/* ------------------------------------------------------------------ */
+
+export function listFintarPaymentMethods() {
+  return api.get<ApiResponse<any>>('/fintar/payment-methods');
+}
+
+export function syncFintarPayment(paymentId: string) {
+  return api.post<ApiResponse<any>>(`/payments/${paymentId}/sync-fintar`);
 }
 
 /* ------------------------------------------------------------------ */

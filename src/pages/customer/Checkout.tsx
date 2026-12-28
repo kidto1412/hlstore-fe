@@ -1,21 +1,39 @@
-import { useState } from "react"
+import { useEffect, useState } from "react"
 import { Link, useSearchParams, useNavigate } from "react-router-dom"
 import { Button } from "@/components/ui/button"
 import { useAuthStore } from "@/store"
 import { formatRupiah } from "@/lib/utils"
-import { createTokovoucherOrder } from "@/lib/apiService"
+import {
+  createTokovoucherOrder,
+  listFintarPaymentMethods,
+  syncFintarPayment,
+} from "@/lib/apiService"
 import { MobileHeader, BottomNav } from "@/components/mobile/Shell"
 
-const methods: Array<{
-  id: "QRIS" | "BANK_TRANSFER" | "E_WALLET" | "RESELLER_BALANCE"
+interface PaymentOption {
+  id: string
   name: string
   desc: string
   icon: string
-}> = [
-  { id: "QRIS", name: "QRIS (Kaserapay)", desc: "Scan QR untuk pembayaran instan", icon: "qr_code" },
-  { id: "BANK_TRANSFER", name: "Virtual Account / Transfer (Kaserapay)", desc: "Transfer bank otomatis", icon: "account_balance" },
-  { id: "E_WALLET", name: "E-Wallet (Kaserapay)", desc: "OVO, GoPay, Dana, ShopeePay", icon: "wallet" },
+}
+
+const FALLBACK_METHODS: PaymentOption[] = [
+  { id: "qris", name: "QRIS", desc: "GoPay, OVO, DANA, ShopeePay & semua bank", icon: "qr_code" },
+  { id: "va_bri", name: "BRI Virtual Account", desc: "Transfer otomatis via BRIVA", icon: "account_balance" },
+  { id: "va_bni", name: "BNI Virtual Account", desc: "Transfer otomatis via BNI VA", icon: "account_balance" },
+  { id: "va_mandiri", name: "Mandiri Virtual Account", desc: "Transfer otomatis via Mandiri VA", icon: "account_balance" },
+  { id: "va_permata", name: "Permata Virtual Account", desc: "Transfer otomatis via Permata VA", icon: "account_balance" },
+  { id: "card", name: "Kartu Kredit / Debit", desc: "Visa, Mastercard, JCB, Amex", icon: "credit_card" },
+  { id: "checkout", name: "Fintar Checkout", desc: "Pilih metode di halaman pembayaran Fintar", icon: "open_in_new" },
 ]
+
+function mapFintarMethodIcon(code: string): string {
+  if (code === "qris") return "qr_code"
+  if (code.startsWith("va_")) return "account_balance"
+  if (code === "card") return "credit_card"
+  if (code === "checkout") return "open_in_new"
+  return "wallet"
+}
 
 export default function Checkout() {
   const [searchParams] = useSearchParams()
@@ -29,12 +47,45 @@ export default function Checkout() {
   const userIdGame = searchParams.get("userid") || ""
   const serverId = searchParams.get("server") || ""
 
+  const [methods, setMethods] = useState<PaymentOption[]>(FALLBACK_METHODS)
+
+  useEffect(() => {
+    listFintarPaymentMethods()
+      .then((res) => {
+        const raw = res.data?.data
+        const list: any[] = Array.isArray(raw?.data)
+          ? raw.data
+          : Array.isArray(raw)
+            ? raw
+            : []
+        if (list.length > 0) {
+          const mapped: PaymentOption[] = list
+            .filter((m) => m.status === "active" || m.active === true || m.is_active === true || !m.status)
+            .map((m) => ({
+              id: m.code || m.id,
+              name: m.name || m.code,
+              desc: m.type === "qr" ? "Scan QR instan" : m.type === "payment_code" ? "Virtual Account otomatis" : "Pembayaran online",
+              icon: mapFintarMethodIcon(String(m.code || "")),
+            }))
+          if (mapped.length > 0) {
+            setMethods([
+              ...mapped,
+              { id: "checkout", name: "Fintar Checkout", desc: "Pilih metode di halaman Fintar", icon: "open_in_new" },
+            ])
+          }
+        }
+      })
+      .catch(() => {
+        // Gunakan fallback methods jika API Fintar belum merespons
+      })
+  }, [])
+
   const availableMethods =
     user?.role === "RESELLER"
       ? [
           ...methods,
           {
-            id: "RESELLER_BALANCE" as const,
+            id: "RESELLER_BALANCE",
             name: "Saldo Deposit Reseller",
             desc: "Potong saldo deposit langsung & proses instan",
             icon: "account_balance_wallet",
@@ -42,16 +93,21 @@ export default function Checkout() {
         ]
       : methods
 
-  const [paymentMethod, setPaymentMethod] = useState<
-    "QRIS" | "BANK_TRANSFER" | "E_WALLET" | "RESELLER_BALANCE"
-  >("QRIS")
+  const [paymentMethod, setPaymentMethod] = useState<string>("qris")
   const [submitting, setSubmitting] = useState(false)
+  const [checkingStatus, setCheckingStatus] = useState(false)
   const [error, setError] = useState("")
   const [createdOrder, setCreatedOrder] = useState<{
     orderNumber: string
+    paymentId: string
     status: string
     paymentStatus: string
     amount: number
+    qrString?: string
+    paymentCode?: string
+    checkoutUrl?: string
+    instructions?: { title?: string; steps?: string[] }
+    expiresAt?: string
   } | null>(null)
 
   const handleSubmit = async (e: React.FormEvent) => {
@@ -78,15 +134,22 @@ export default function Checkout() {
       })
       const payload = res.data?.data
       const tx = payload?.transaction
+      const pg = payload?.paymentGateway
       if (paymentMethod === "RESELLER_BALANCE") {
         navigate("/history")
         return
       }
       setCreatedOrder({
-        orderNumber: tx?.orderNumber || payload?.paymentGateway?.externalReference || "-",
+        orderNumber: tx?.orderNumber || pg?.externalReference || "-",
+        paymentId: payload?.payment?.id || "",
         status: tx?.status || "PAYMENT_PENDING",
         paymentStatus: tx?.paymentStatus || "PENDING",
         amount: tx?.customerPrice ?? price,
+        qrString: pg?.payment?.qr_string,
+        paymentCode: pg?.payment?.payment_code,
+        checkoutUrl: pg?.checkoutUrl || pg?.payment?.redirect_url,
+        instructions: pg?.instructions,
+        expiresAt: pg?.expiresAt,
       })
     } catch (err: any) {
       setError(
@@ -96,6 +159,28 @@ export default function Checkout() {
       )
     } finally {
       setSubmitting(false)
+    }
+  }
+
+  const handleCheckPayment = async () => {
+    if (!createdOrder?.paymentId) return
+    setCheckingStatus(true)
+    setError("")
+    try {
+      const res = await syncFintarPayment(createdOrder.paymentId)
+      const data = res.data?.data
+      const fintarStatus = String(data?.fintarStatus || "").toLowerCase()
+      if (fintarStatus === "succeeded" || fintarStatus === "paid" || data?.payment?.status === "SUCCESS") {
+        navigate("/history")
+        return
+      }
+      setCreatedOrder((prev) =>
+        prev ? { ...prev, paymentStatus: fintarStatus || prev.paymentStatus } : prev,
+      )
+    } catch (err: any) {
+      setError(err.response?.data?.message || err.message || "Gagal cek status pembayaran")
+    } finally {
+      setCheckingStatus(false)
     }
   }
 
@@ -117,11 +202,51 @@ export default function Checkout() {
                 Pesanan Dibuat: {createdOrder.orderNumber}
               </div>
               <p className="text-dark-on-surface-variant">
-                Total {formatRupiah(createdOrder.amount)} — Menunggu pembayaran via <strong>Kaserapay</strong>. Setelah terbayar, pesanan otomatis dikirim ke Tokovoucher.
+                Total <strong>{formatRupiah(createdOrder.amount)}</strong> — Status: <strong>{createdOrder.paymentStatus}</strong>
               </p>
-              <Button type="button" size="sm" onClick={() => navigate("/history")}>
-                Lihat Riwayat Transaksi
-              </Button>
+              {createdOrder.qrString && (
+                <div className="flex flex-col items-center gap-2 py-2">
+                  <img
+                    src={`https://api.qrserver.com/v1/create-qr-code/?size=220x220&data=${encodeURIComponent(createdOrder.qrString)}`}
+                    alt="QRIS Fintar"
+                    className="w-48 h-48 rounded bg-white p-2"
+                  />
+                  <span className="text-body-sm text-dark-on-surface-variant">Scan QRIS di atas dengan e-wallet / mobile banking</span>
+                </div>
+              )}
+              {createdOrder.paymentCode && (
+                <div className="rounded bg-dark-surface p-3 border border-dark-outline-variant flex items-center justify-between gap-2">
+                  <span className="font-mono text-title-md text-dark-on-surface">{createdOrder.paymentCode}</span>
+                  <Button type="button" size="sm" variant="secondary" onClick={() => navigator.clipboard.writeText(createdOrder.paymentCode || "")}>
+                    Salin VA
+                  </Button>
+                </div>
+              )}
+              {createdOrder.checkoutUrl && (
+                <a
+                  href={createdOrder.checkoutUrl}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="inline-flex items-center justify-center w-full px-4 py-2 rounded bg-electric text-on-electric font-medium"
+                >
+                  Lanjutkan Pembayaran di Fintar
+                </a>
+              )}
+              {createdOrder.instructions?.steps && createdOrder.instructions.steps.length > 0 && (
+                <ul className="list-disc list-inside text-body-sm text-dark-on-surface-variant space-y-1">
+                  {createdOrder.instructions.steps.map((s, i) => (
+                    <li key={i}>{s}</li>
+                  ))}
+                </ul>
+              )}
+              <div className="flex flex-wrap gap-2 pt-1">
+                <Button type="button" size="sm" onClick={handleCheckPayment} disabled={checkingStatus}>
+                  {checkingStatus ? "Mengecek..." : "Cek Status Pembayaran"}
+                </Button>
+                <Button type="button" size="sm" variant="secondary" onClick={() => navigate("/history")}>
+                  Riwayat Transaksi
+                </Button>
+              </div>
             </div>
           )}
 
@@ -242,16 +367,62 @@ export default function Checkout() {
           )}
 
           {createdOrder && (
-            <div className="max-w-4xl mx-auto mb-gutter-lg rounded-md border border-electric bg-dark-surface-container-low p-gutter-lg text-body-sm space-y-gutter-sm">
+            <div className="max-w-4xl mx-auto mb-gutter-lg rounded-md border border-electric bg-dark-surface-container-low p-gutter-lg text-body-sm space-y-gutter-md">
               <div className="font-semibold text-title-md text-dark-primary">
                 Pesanan Dibuat: {createdOrder.orderNumber}
               </div>
               <p className="text-dark-on-surface-variant">
-                Total {formatRupiah(createdOrder.amount)} — Menunggu pembayaran via <strong>Kaserapay</strong>. Setelah terbayar, pesanan otomatis dikirim ke Tokovoucher.
+                Total <strong>{formatRupiah(createdOrder.amount)}</strong> — Status Pembayaran: <strong>{createdOrder.paymentStatus}</strong>. Setelah terbayar, pesanan otomatis dikirim ke Tokovoucher.
               </p>
-              <Button type="button" size="sm" onClick={() => navigate("/history")}>
-                Lihat Riwayat Transaksi
-              </Button>
+              {createdOrder.qrString && (
+                <div className="flex flex-col items-center gap-2 py-2">
+                  <img
+                    src={`https://api.qrserver.com/v1/create-qr-code/?size=220x220&data=${encodeURIComponent(createdOrder.qrString)}`}
+                    alt="QRIS Fintar"
+                    className="w-52 h-52 rounded bg-white p-2"
+                  />
+                  <span className="text-body-sm text-dark-on-surface-variant">Scan QRIS di atas dengan GoPay, OVO, DANA, ShopeePay, atau mobile banking</span>
+                </div>
+              )}
+              {createdOrder.paymentCode && (
+                <div className="rounded bg-dark-surface p-3 border border-dark-outline-variant flex items-center justify-between gap-2">
+                  <div>
+                    <div className="text-label-sm text-dark-on-surface-variant">Nomor Virtual Account / Kode Bayar</div>
+                    <div className="font-mono text-title-lg text-dark-on-surface">{createdOrder.paymentCode}</div>
+                  </div>
+                  <Button type="button" size="sm" variant="secondary" onClick={() => navigator.clipboard.writeText(createdOrder.paymentCode || "")}>
+                    Salin Kode
+                  </Button>
+                </div>
+              )}
+              {createdOrder.checkoutUrl && (
+                <a
+                  href={createdOrder.checkoutUrl}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="inline-flex items-center justify-center px-5 py-2.5 rounded bg-electric text-on-electric font-medium"
+                >
+                  Buka Halaman Pembayaran Fintar
+                </a>
+              )}
+              {createdOrder.instructions?.steps && createdOrder.instructions.steps.length > 0 && (
+                <div className="space-y-1">
+                  <div className="font-medium text-dark-on-surface">{createdOrder.instructions.title || "Cara Pembayaran"}</div>
+                  <ul className="list-disc list-inside text-body-sm text-dark-on-surface-variant space-y-1">
+                    {createdOrder.instructions.steps.map((s, i) => (
+                      <li key={i}>{s}</li>
+                    ))}
+                  </ul>
+                </div>
+              )}
+              <div className="flex gap-3">
+                <Button type="button" size="sm" onClick={handleCheckPayment} disabled={checkingStatus}>
+                  {checkingStatus ? "Mengecek..." : "Cek Status Pembayaran"}
+                </Button>
+                <Button type="button" size="sm" variant="secondary" onClick={() => navigate("/history")}>
+                  Lihat Riwayat Transaksi
+                </Button>
+              </div>
             </div>
           )}
 
