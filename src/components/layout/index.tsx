@@ -281,7 +281,9 @@ export function AdminSidebar() {
         </div>
 
         <nav aria-label="Menu Admin" className="flex flex-col gap-1">
-          <SidebarItem to="/admin/transaksi" icon={<span className="material-symbols-outlined text-title-md" aria-hidden="true">receipt_long</span>} label="Transaksi & Komplain" active />
+          <SidebarItem to="/admin/transaksi" icon={<span className="material-symbols-outlined text-title-md" aria-hidden="true">receipt_long</span>} label="Transaksi" />
+          <SidebarItem to="/admin/keluhan" icon={<span className="material-symbols-outlined text-title-md" aria-hidden="true">support_agent</span>} label="Komplain Pelanggan" />
+          <SidebarItem to="/admin/gagal" icon={<span className="material-symbols-outlined text-title-md" aria-hidden="true">error</span>} label="Transaksi Gagal" />
           <SidebarItem to="/admin/pelanggan" icon={<span className="material-symbols-outlined text-title-md" aria-hidden="true">group</span>} label="Data Pelanggan" />
           <SidebarItem to="/admin/laporan" icon={<span className="material-symbols-outlined text-title-md" aria-hidden="true">summarize</span>} label="Laporan Terbatas" />
         </nav>
