@@ -106,6 +106,51 @@ function normalize(s: string): string {
   return s.toLowerCase().replace(/[^a-z0-9]/g, "")
 }
 
+function TypeFilterBar({
+  availableTypes,
+  totalCount,
+  selectedType,
+  onSelectType,
+}: {
+  availableTypes: { name: string; count: number }[]
+  totalCount: number
+  selectedType: string
+  onSelectType: (type: string) => void
+}) {
+  if (availableTypes.length === 0) return null
+
+  return (
+    <div className="mb-gutter-md">
+      <p className="font-body text-label-sm font-semibold text-dark-on-surface-variant uppercase tracking-wider mb-gutter-sm">
+        Jenis Produk
+      </p>
+      <div className="flex flex-wrap gap-gutter-sm">
+        <Button
+          variant={selectedType === "ALL" ? "primary" : "secondary"}
+          size="sm"
+          onClick={() => onSelectType("ALL")}
+          className="justify-between"
+        >
+          <span>Semua</span>
+          <span className="ml-1 text-[11px] opacity-80">({totalCount})</span>
+        </Button>
+        {availableTypes.map(({ name, count }) => (
+          <Button
+            key={name}
+            variant={selectedType === name ? "primary" : "secondary"}
+            size="sm"
+            onClick={() => onSelectType(name)}
+            className="justify-between"
+          >
+            <span>{name}</span>
+            <span className="ml-1 text-[11px] opacity-80">({count})</span>
+          </Button>
+        ))}
+      </div>
+    </div>
+  )
+}
+
 export default function ProductDetail() {
   const [searchParams] = useSearchParams()
   const navigate = useNavigate()
@@ -153,6 +198,7 @@ export default function ProductDetail() {
   }, [rawGameParam])
 
   const [products, setProducts] = useState<SupplierProduct[]>([])
+  const [typeFilter, setTypeFilter] = useState<string>("ALL")
   const [loading, setLoading] = useState(false)
   const [error, setError] = useState("")
 
@@ -161,6 +207,7 @@ export default function ProductDetail() {
     if (gamesLoading) return
     if (!gameFilter) {
       setProducts([])
+      setTypeFilter("ALL")
       setLoading(false)
       setError("")
       return
@@ -170,6 +217,7 @@ export default function ProductDetail() {
     setLoading(true)
     setError("")
     setSelected(null)
+    setTypeFilter("ALL")
 
     const matchedGame = games.find(
       (g) => normalize(g.name) === normalize(gameFilter) || normalize(g.code) === normalize(gameFilter),
@@ -211,7 +259,7 @@ export default function ProductDetail() {
     }
   }, [gameFilter, games, gamesLoading])
 
-  const filteredProducts = !gameFilter
+  const gameProducts = !gameFilter
     ? products
     : products.filter((p) => {
         const needle = normalize(gameFilter)
@@ -224,6 +272,21 @@ export default function ProductDetail() {
           nameNorm.includes(needle)
         )
       })
+
+  const availableTypes = (() => {
+    const counts = new Map<string, number>()
+    for (const p of gameProducts) {
+      const key = p.type.trim()
+      if (!key) continue
+      counts.set(key, (counts.get(key) ?? 0) + 1)
+    }
+    return Array.from(counts.entries()).map(([name, count]) => ({ name, count }))
+  })()
+
+  const filteredProducts =
+    typeFilter === "ALL"
+      ? gameProducts
+      : gameProducts.filter((p) => p.type.trim() === typeFilter)
 
   const [selected, setSelected] = useState<SupplierProduct | null>(null)
   const [userIdGame, setUserIdGame] = useState("")
@@ -333,6 +396,13 @@ export default function ProductDetail() {
               </Button>
             ))}
           </div>
+
+          <TypeFilterBar
+            availableTypes={availableTypes}
+            totalCount={gameProducts.length}
+            selectedType={typeFilter}
+            onSelectType={setTypeFilter}
+          />
 
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-gutter-md">
             {filteredProducts.length === 0 ? (
@@ -501,6 +571,13 @@ export default function ProductDetail() {
                     </Button>
                   ))}
                 </div>
+
+                <TypeFilterBar
+                  availableTypes={availableTypes}
+                  totalCount={gameProducts.length}
+                  selectedType={typeFilter}
+                  onSelectType={setTypeFilter}
+                />
 
                 <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-gutter-lg">
                   {filteredProducts.length === 0 ? (
