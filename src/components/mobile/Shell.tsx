@@ -23,9 +23,7 @@ export function MobileHeader({ title, showAuthActions = false, back = false }: M
           </Link>
         ) : (
           <Link to="/" className="flex items-center gap-gutter-sm">
-            <span className="w-8 h-8 rounded bg-electric text-on-electric flex items-center justify-center">
-              <span className="material-symbols-outlined text-title-md" style={{ fontVariationSettings: "'FILL' 1" }} aria-hidden="true">bolt</span>
-            </span>
+            <img src="/images/logo.jpeg" alt="HLSTORE" className="w-8 h-8 rounded object-cover border border-navy-surface" />
             {title ? <span className="font-headline text-title-md text-on-navy">{title}</span> : <span className="font-headline text-title-md text-on-navy">HLSTORE</span>}
           </Link>
         )}
@@ -65,9 +63,7 @@ export function MobileHeader({ title, showAuthActions = false, back = false }: M
           >
             <div className="p-gutter-lg flex items-center justify-between border-b border-navy-surface">
               <div className="flex items-center gap-gutter-sm">
-                <span className="w-8 h-8 rounded bg-electric text-on-electric flex items-center justify-center">
-                  <span className="material-symbols-outlined text-title-md" style={{ fontVariationSettings: "'FILL' 1" }} aria-hidden="true">bolt</span>
-                </span>
+                <img src="/images/logo.jpeg" alt="HLSTORE" className="w-8 h-8 rounded object-cover border border-navy-surface" />
                 <span className="font-headline text-title-md text-on-navy">HLSTORE</span>
               </div>
               <button

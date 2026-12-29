@@ -25,6 +25,36 @@ export default function Landing() {
   const [games, setGames] = useState<Game[]>([])
   const [searchQuery, setSearchQuery] = useState("")
   const [loading, setLoading] = useState(true)
+  const [activeSlide, setActiveSlide] = useState(0)
+  const [isPaused, setIsPaused] = useState(false)
+
+  const heroSlides =
+    games.length > 0
+      ? games.map((g) => ({
+          id: g.id,
+          name: g.name,
+          image: getGameImage(g.name),
+          href: `/produk?game=${encodeURIComponent(g.name)}`,
+        }))
+      : [
+          { id: "ml", name: "Mobile Legends", image: "/images/game-ml.png", href: "/produk?game=Mobile%20Legends" },
+          { id: "ff", name: "Free Fire", image: "/images/game-ff.png", href: "/produk?game=Free%20Fire" },
+          { id: "pubg", name: "PUBG Mobile", image: "/images/game-pubg.png", href: "/produk?game=PUBG%20Mobile" },
+        ]
+
+  useEffect(() => {
+    if (heroSlides.length <= 1 || isPaused) return
+    const timer = window.setInterval(() => {
+      setActiveSlide((prev) => (prev + 1) % heroSlides.length)
+    }, 4000)
+    return () => window.clearInterval(timer)
+  }, [heroSlides.length, isPaused])
+
+  useEffect(() => {
+    if (activeSlide >= heroSlides.length) {
+      setActiveSlide(0)
+    }
+  }, [activeSlide, heroSlides.length])
 
   useEffect(() => {
     setLoading(true)
@@ -111,8 +141,82 @@ export default function Landing() {
             </div>
 
             <div className="lg:col-span-5 flex justify-center">
-              <div className="relative w-full max-w-xs">
-                <img src="/images/image_1.png" alt="Banner esports HLSTORE top up game otomatis 24 jam" className="w-full h-80 object-cover rounded-md border border-navy-surface" />
+              <div
+                className="relative w-full max-w-xs overflow-hidden rounded-md border border-navy-surface bg-dark-surface-container-lowest group"
+                onMouseEnter={() => setIsPaused(true)}
+                onMouseLeave={() => setIsPaused(false)}
+              >
+                <div
+                  className="flex transition-transform duration-500 ease-out"
+                  style={{ transform: `translateX(-${activeSlide * 100}%)` }}
+                >
+                  {heroSlides.map((slide) => (
+                    <div
+                      key={slide.id}
+                      onClick={() => navigate(slide.href)}
+                      className="relative w-full shrink-0 cursor-pointer"
+                    >
+                      <img
+                        src={slide.image}
+                        alt={slide.name}
+                        className="w-full h-80 object-cover"
+                      />
+                      <div className="absolute inset-x-0 bottom-0 bg-gradient-to-t from-black/85 via-black/40 to-transparent p-gutter-md pb-9">
+                        <p className="font-headline text-title-md text-white truncate">
+                          {slide.name}
+                        </p>
+                        <p className="font-body text-label-sm text-white/80">
+                          Klik untuk Top Up
+                        </p>
+                      </div>
+                    </div>
+                  ))}
+                </div>
+
+                {heroSlides.length > 1 && (
+                  <>
+                    <button
+                      type="button"
+                      aria-label="Game sebelumnya"
+                      onClick={() =>
+                        setActiveSlide((prev) => (prev - 1 + heroSlides.length) % heroSlides.length)
+                      }
+                      className="absolute left-2 top-1/2 -translate-y-1/2 w-8 h-8 rounded-full bg-black/55 text-white hover:bg-electric flex items-center justify-center transition-colors"
+                    >
+                      <span className="material-symbols-outlined text-title-md" aria-hidden="true">
+                        chevron_left
+                      </span>
+                    </button>
+                    <button
+                      type="button"
+                      aria-label="Game berikutnya"
+                      onClick={() =>
+                        setActiveSlide((prev) => (prev + 1) % heroSlides.length)
+                      }
+                      className="absolute right-2 top-1/2 -translate-y-1/2 w-8 h-8 rounded-full bg-black/55 text-white hover:bg-electric flex items-center justify-center transition-colors"
+                    >
+                      <span className="material-symbols-outlined text-title-md" aria-hidden="true">
+                        chevron_right
+                      </span>
+                    </button>
+
+                    <div className="absolute bottom-2.5 inset-x-0 flex items-center justify-center gap-1.5">
+                      {heroSlides.map((slide, idx) => (
+                        <button
+                          key={slide.id}
+                          type="button"
+                          aria-label={`Pilih ${slide.name}`}
+                          onClick={() => setActiveSlide(idx)}
+                          className={`h-2 rounded-full transition-all ${
+                            idx === activeSlide
+                              ? "w-5 bg-electric"
+                              : "w-2 bg-white/50 hover:bg-white/80"
+                          }`}
+                        />
+                      ))}
+                    </div>
+                  </>
+                )}
               </div>
             </div>
           </section>

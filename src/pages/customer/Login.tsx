@@ -131,9 +131,7 @@ export default function Login() {
           <header className="w-full bg-navy text-on-navy border-b border-navy-surface">
             <div className="max-w-7xl mx-auto px-gutter-lg h-16 flex items-center justify-between">
               <Link to="/" className="flex items-center gap-gutter-sm">
-                <span className="w-9 h-9 rounded-md bg-electric text-on-electric flex items-center justify-center">
-                  <span className="material-symbols-outlined text-title-lg" style={{ fontVariationSettings: "'FILL' 1" }} aria-hidden="true">bolt</span>
-                </span>
+                <img src="/images/logo.jpeg" alt="HLSTORE" className="w-9 h-9 rounded-md object-cover border border-navy-surface" />
                 <span className="font-headline text-title-lg text-on-navy">HLSTORE</span>
               </Link>
               <a
@@ -151,9 +149,7 @@ export default function Login() {
               {/* Brand Intro */}
               <div className="flex flex-col items-center gap-gutter-sm text-center">
                 <a href="/" className="flex items-center gap-gutter-sm">
-                  <span className="w-10 h-10 rounded-md bg-electric text-on-electric flex items-center justify-center">
-                    <span className="material-symbols-outlined text-headline-md" style={{ fontVariationSettings: "'FILL' 1" }} aria-hidden="true">bolt</span>
-                  </span>
+                  <img src="/images/logo.jpeg" alt="HLSTORE" className="w-10 h-10 rounded-md object-cover border border-navy-surface" />
                   <span className="font-headline text-headline-md text-on-navy">HLSTORE</span>
                 </a>
                 <span className="font-body text-label-md px-3 py-1 rounded-full bg-dark-surface-container-high text-on-navy">

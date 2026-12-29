@@ -23,9 +23,7 @@ export function Navbar() {
       <div className="max-w-7xl mx-auto px-gutter-lg h-16 flex items-center justify-between gap-gutter-lg">
         <div className="flex items-center gap-gutter-xl">
           <Link to="/" className="flex items-center gap-gutter-sm">
-            <span className="w-9 h-9 rounded-md bg-electric text-on-electric flex items-center justify-center">
-              <span className="material-symbols-outlined text-title-lg" style={{ fontVariationSettings: "'FILL' 1" }} aria-hidden="true">bolt</span>
-            </span>
+            <img src="/images/logo.jpeg" alt="HLSTORE" className="w-9 h-9 rounded-md object-cover border border-navy-surface" />
             <span className="font-headline text-title-lg text-on-navy">HLSTORE</span>
           </Link>
           <nav aria-label="Navigasi utama" className="hidden md:flex items-center gap-gutter-lg">
@@ -161,9 +159,7 @@ export function Footer() {
       <div className="max-w-7xl mx-auto px-gutter-lg py-gutter-xl grid grid-cols-1 md:grid-cols-12 gap-gutter-lg">
         <div className="md:col-span-5 flex flex-col gap-gutter-sm">
           <div className="flex items-center gap-gutter-sm">
-            <span className="w-8 h-8 rounded bg-electric text-on-electric flex items-center justify-center">
-              <span className="material-symbols-outlined text-title-md" aria-hidden="true">bolt</span>
-            </span>
+            <img src="/images/logo.jpeg" alt="HLSTORE" className="w-8 h-8 rounded object-cover border border-navy-surface" />
             <span className="font-headline text-title-lg text-on-navy">HLSTORE</span>
           </div>
           <p className="font-body text-body-sm text-on-navy-muted max-w-md">
@@ -236,9 +232,7 @@ export function OwnerSidebar() {
       <div className="flex flex-col gap-gutter-lg">
         <div className="flex items-center justify-between px-2">
           <Link to="/" className="flex items-center gap-gutter-sm">
-            <span className="w-8 h-8 rounded bg-electric text-on-electric flex items-center justify-center">
-              <span className="material-symbols-outlined text-title-md" aria-hidden="true">bolt</span>
-            </span>
+            <img src="/images/logo.jpeg" alt="HLSTORE" className="w-8 h-8 rounded object-cover border border-navy-surface" />
             <span className="font-headline text-title-lg text-dark-on-surface">HLSTORE</span>
           </Link>
           <span className="font-body text-label-sm px-2 py-0.5 rounded-full bg-electric text-on-electric">Owner</span>
@@ -273,9 +267,7 @@ export function AdminSidebar() {
       <div className="flex flex-col gap-gutter-lg">
         <div className="flex items-center justify-between px-2">
           <Link to="/" className="flex items-center gap-gutter-sm">
-            <span className="w-8 h-8 rounded bg-electric text-on-electric flex items-center justify-center">
-              <span className="material-symbols-outlined text-title-md" aria-hidden="true">bolt</span>
-            </span>
+            <img src="/images/logo.jpeg" alt="HLSTORE" className="w-8 h-8 rounded object-cover border border-navy-surface" />
             <span className="font-headline text-title-lg text-dark-on-surface">HLSTORE</span>
           </Link>
           <span className="font-body text-label-sm px-2 py-0.5 rounded-full bg-dark-surface-container text-dark-primary">Admin</span>
@@ -317,9 +309,7 @@ export function ResellerSidebar() {
       <div className="flex flex-col gap-gutter-lg">
         <div className="flex items-center justify-between px-2">
           <Link to="/" className="flex items-center gap-gutter-sm">
-            <span className="w-8 h-8 rounded bg-electric text-on-electric flex items-center justify-center">
-              <span className="material-symbols-outlined text-title-md" aria-hidden="true">bolt</span>
-            </span>
+            <img src="/images/logo.jpeg" alt="HLSTORE" className="w-8 h-8 rounded object-cover border border-navy-surface" />
             <span className="font-headline text-title-lg text-dark-on-surface">HLSTORE</span>
           </Link>
           <span className="font-body text-label-sm px-2 py-0.5 rounded-full bg-dark-secondary text-dark-on-secondary-container">Reseller</span>

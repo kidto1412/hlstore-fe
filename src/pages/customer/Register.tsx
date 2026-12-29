@@ -285,9 +285,7 @@ export default function Register() {
           <div className="w-full max-w-md flex flex-col gap-gutter-lg">
             <div className="flex flex-col items-center gap-gutter-sm text-center">
               <a href="/" className="flex items-center gap-gutter-sm">
-                <span className="w-10 h-10 rounded-md bg-electric text-on-electric flex items-center justify-center">
-                  <span className="material-symbols-outlined text-headline-md" style={{ fontVariationSettings: "'FILL' 1" }} aria-hidden="true">bolt</span>
-                </span>
+                <img src="/images/logo.jpeg" alt="HLSTORE" className="w-10 h-10 rounded-md object-cover border border-navy-surface" />
                 <span className="font-headline text-headline-md text-on-navy">HLSTORE</span>
               </a>
               <p className="font-body text-body-md text-on-navy-muted">
