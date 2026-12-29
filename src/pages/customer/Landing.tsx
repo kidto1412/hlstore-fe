@@ -93,8 +93,8 @@ export default function Landing() {
       <main className="flex-1 overflow-y-auto pb-16 lg:pb-0">
         {/* Hero & Quick Check Status */}
         <section className="px-gutter-lg py-gutter-lg">
-          <section className="grid grid-cols-1 lg:grid-cols-12 gap-gutter-lg items-center bg-navy border border-navy-surface rounded-lg p-gutter-xl">
-            <div className="lg:col-span-7 flex flex-col gap-gutter-md">
+          <section className="grid grid-cols-1 lg:grid-cols-12 gap-gutter-xl items-center bg-navy border border-navy-surface rounded-lg p-gutter-xl">
+            <div className="lg:col-span-6 flex flex-col gap-gutter-md">
               <div className="inline-flex items-center gap-2 self-start px-3 py-1 rounded-full bg-navy-surface border border-electric text-on-navy">
                 <span className="w-2 h-2 rounded-full bg-success" aria-hidden="true"></span>
                 <span className="font-body text-label-md">Layanan Top Up Otomatis 24 Jam • Proses 1–3 Detik</span>
@@ -140,9 +140,9 @@ export default function Landing() {
               </div>
             </div>
 
-            <div className="lg:col-span-5 flex justify-center">
+            <div className="lg:col-span-6 flex justify-center w-full">
               <div
-                className="relative w-full max-w-xs overflow-hidden rounded-md border border-navy-surface bg-dark-surface-container-lowest group"
+                className="relative w-full overflow-hidden rounded-md border border-navy-surface bg-dark-surface-container-lowest group"
                 onMouseEnter={() => setIsPaused(true)}
                 onMouseLeave={() => setIsPaused(false)}
               >
@@ -159,7 +159,7 @@ export default function Landing() {
                       <img
                         src={slide.image}
                         alt={slide.name}
-                        className="w-full h-80 object-cover"
+                        className="w-full h-72 sm:h-80 lg:h-96 object-cover"
                       />
                       <div className="absolute inset-x-0 bottom-0 bg-gradient-to-t from-black/85 via-black/40 to-transparent p-gutter-md pb-9">
                         <p className="font-headline text-title-md text-white truncate">
