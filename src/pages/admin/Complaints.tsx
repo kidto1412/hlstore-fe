@@ -1,8 +1,8 @@
 import { useEffect, useState } from "react"
 import { CardElevated } from "@/components/ui/card-elevated"
-import { Table, TableHeader, TableBody, TableRow, TableHead, TableCell } from "@/components/ui/table"
+import { TableHeader, TableBody, TableRow, TableHead, TableCell } from "@/components/ui/table"
 import { Badge } from "@/components/ui/badge"
-import { listComplaints, replyComplaint } from "@/lib/apiService"
+import { listAdminTransactions, listComplaints, replyComplaint } from "@/lib/apiService"
 
 interface ComplaintLog {
   id: string
@@ -12,94 +12,32 @@ interface ComplaintLog {
     orderNumber?: string
     whatsapp?: string
     message?: string
-    status?: string
+    status?: "OPEN" | "IN_PROGRESS" | "RESOLVED" | string
     reply?: string | null
+    repliedAt?: string
   } | null
 }
 
-const kpis = [
-  {
-    label: "Transaksi Hari Ini",
-    icon: "receipt_long",
-    iconColor: "text-dark-primary",
-    value: "342 Pesanan",
-    sub: "334 sukses otomatis",
-    subVariant: "text-success",
-  },
-  {
-    label: "Sedang Diproses",
-    icon: "hourglass_top",
-    iconColor: "text-warning",
-    value: "5 Pesanan",
-    sub: "Menunggu respons supplier",
-    subVariant: "text-dark-on-surface-variant",
-  },
-  {
-    label: "Transaksi Gagal",
-    icon: "error",
-    iconColor: "text-dark-error",
-    value: "3 Pesanan",
-    sub: "Perlu pengecekan Admin",
-    subVariant: "text-dark-error",
-  },
-  {
-    label: "Komplain Terbuka",
-    icon: "support_agent",
-    iconColor: "text-dark-secondary",
-    value: "4 Tiket",
-    sub: "2 prioritas tinggi",
-    subVariant: "text-dark-on-surface-variant",
-  },
-]
-
-const transactions = [
-  {
-    invoice: "INV-0034",
-    customer: "Bagas Saputra",
-    id: "77102933 (1002)",
-    product: "MLBB Weekly Pass",
-    status: "Gagal" as const,
-    variant: "error" as const,
-    note: "Timeout API supplier saat verifikasi",
-    action: "Proses Ulang",
-    actionVariant: "primary" as const,
-  },
-  {
-    invoice: "INV-0040",
-    customer: "Siti Rahma",
-    id: "2901847712",
-    product: "FF 140 Diamonds",
-    status: "Diproses" as const,
-    variant: "warning" as const,
-    note: "Komplain: Diamond belum masuk 3 menit",
-    action: "Balas Tiket",
-    actionVariant: "secondary" as const,
-  },
-  {
-    invoice: "INV-0041",
-    customer: "Rizky Pratama",
-    id: "88219044 (2145)",
-    product: "MLBB 86 Diamonds",
-    status: "Sukses" as const,
-    variant: "success" as const,
-    note: "Otomatis terverifikasi QRIS",
-    action: "Detail",
-    actionVariant: "ghost" as const,
-  },
-]
-
 export default function AdminComplaints() {
   const [complaints, setComplaints] = useState<ComplaintLog[]>([])
+  const [txs, setTxs] = useState<any[]>([])
   const [loading, setLoading] = useState(true)
-  const [filterStatus, setFilterStatus] = useState<"ALL" | "OPEN">("ALL")
+  const [filterStatus, setFilterStatus] = useState<"ALL" | "OPEN" | "IN_PROGRESS" | "RESOLVED">("ALL")
   const [replyTarget, setReplyTarget] = useState<string | null>(null)
   const [replyText, setReplyText] = useState("")
+  const [saving, setSaving] = useState(false)
+  const [feedback, setFeedback] = useState("")
 
   const fetchComplaints = () => {
     setLoading(true)
-    listComplaints()
-      .then((res) => setComplaints(Array.isArray(res.data?.data) ? res.data.data : []))
-      .catch(() => setComplaints([]))
+    Promise.all([
+      listComplaints().catch(() => ({ data: { data: [] } })),
+      listAdminTransactions().catch(() => ({ data: { data: [] } })),
+    ])
+      .then(([compRes, txRes]) => {
+        setComplaints(Array.isArray(compRes.data?.data) ? compRes.data.data : [])
+        setTxs(Array.isArray(txRes.data?.data) ? txRes.data.data : [])
+      })
       .finally(() => setLoading(false))
   }
 
@@ -107,23 +45,79 @@ export default function AdminComplaints() {
     fetchComplaints()
   }, [])
 
-  const openCount = complaints.filter((c) => (c.newValues?.status || "OPEN") === "OPEN").length
-  const visible =
-    filterStatus === "OPEN"
-      ? complaints.filter((c) => (c.newValues?.status || "OPEN") === "OPEN")
-      : complaints
+  const today = new Date().toISOString().slice(0, 10)
+  const todayTxs = txs.filter((t) => String(t.createdAt || "").slice(0, 10) === today)
+  const todaySuccess = todayTxs.filter((t) => t.status === "SUCCESS").length
+  const processingCount = txs.filter((t) => t.status === "PROCESSING").length
+  const failedCount = txs.filter((t) => t.status === "FAILED").length
 
-  const handleReply = async (id: string) => {
-    if (!replyText.trim()) return
-    await replyComplaint(id, replyText.trim())
-    setReplyTarget(null)
-    setReplyText("")
-    fetchComplaints()
+  const openCount = complaints.filter((c) => (c.newValues?.status || "OPEN") === "OPEN").length
+  const inProgressCount = complaints.filter((c) => c.newValues?.status === "IN_PROGRESS").length
+  const resolvedCount = complaints.filter((c) => c.newValues?.status === "RESOLVED").length
+
+  const kpis = [
+    {
+      label: "Transaksi Hari Ini",
+      icon: "receipt_long",
+      iconColor: "text-dark-primary",
+      value: `${todayTxs.length} Pesanan`,
+      sub: `${todaySuccess} sukses otomatis`,
+      subVariant: "text-success",
+    },
+    {
+      label: "Sedang Diproses",
+      icon: "hourglass_top",
+      iconColor: "text-warning",
+      value: `${processingCount} Pesanan`,
+      sub: "Menunggu respons supplier",
+      subVariant: "text-dark-on-surface-variant",
+    },
+    {
+      label: "Transaksi Gagal",
+      icon: "error",
+      iconColor: "text-dark-error",
+      value: `${failedCount} Pesanan`,
+      sub: "Perlu pengecekan Admin",
+      subVariant: "text-dark-error",
+    },
+    {
+      label: "Komplain Terbuka",
+      icon: "support_agent",
+      iconColor: "text-dark-secondary",
+      value: `${openCount + inProgressCount} Tiket`,
+      sub: `${openCount} baru • ${inProgressCount} ditindaklanjuti`,
+      subVariant: "text-dark-on-surface-variant",
+    },
+  ]
+
+  const visible =
+    filterStatus === "ALL"
+      ? complaints
+      : complaints.filter((c) => (c.newValues?.status || "OPEN") === filterStatus)
+
+  const handleReply = async (id: string, status: "IN_PROGRESS" | "RESOLVED") => {
+    const note = replyText.trim() || (status === "RESOLVED" ? "Komplain telah diselesaikan oleh Admin." : "Sedang ditindaklanjuti oleh Admin.")
+    setSaving(true)
+    setFeedback("")
+    try {
+      await replyComplaint(id, note, status)
+      setReplyTarget(null)
+      setReplyText("")
+      setFeedback(
+        status === "RESOLVED"
+          ? "Komplain ditandai Selesai dan ditutup."
+          : "Catatan tindak lanjut berhasil disimpan (status: Ditindaklanjuti).",
+      )
+      fetchComplaints()
+    } catch (err: any) {
+      setFeedback(err.response?.data?.message || err.message || "Gagal memperbarui tiket komplain")
+    } finally {
+      setSaving(false)
+    }
   }
 
   return (
     <div className="min-h-[1024px] flex bg-dark-surface">
-
       <div className="flex-1 flex flex-col min-w-0">
         <header className="h-16 bg-dark-surface-container-lowest border-b border-dark-outline-variant px-gutter-lg flex items-center justify-between gap-gutter-md">
           <h1 className="font-headline text-title-lg text-dark-on-surface">
@@ -132,6 +126,7 @@ export default function AdminComplaints() {
           <div className="flex items-center gap-gutter-sm">
             <button
               type="button"
+              onClick={fetchComplaints}
               className="inline-flex items-center justify-center gap-gutter-sm px-gutter-md py-2 rounded bg-dark-surface-container-lowest text-dark-primary border border-dark-outline-variant font-body hover:bg-dark-surface-container-low transition-colors duration-state-change ease-state-change"
             >
               Refresh Status
@@ -140,6 +135,12 @@ export default function AdminComplaints() {
         </header>
 
         <main className="p-gutter-lg flex flex-col gap-gutter-lg">
+          {feedback && (
+            <div className="rounded-md border border-electric bg-dark-surface-container-low p-3 text-body-sm text-dark-on-surface">
+              {feedback}
+            </div>
+          )}
+
           {/* 4 KPI Cards */}
           <section className="grid grid-cols-1 md:grid-cols-4 gap-gutter-md items-stretch">
             {kpis.map((kpi) => (
@@ -161,13 +162,13 @@ export default function AdminComplaints() {
             <div className="flex flex-wrap items-center justify-between gap-gutter-sm">
               <div>
                 <h2 className="font-headline text-title-lg text-dark-on-surface">
-                  Antrean Pengecekan &amp; Transaksi Pelanggan
+                  Antrean Tiket &amp; Komplain Pelanggan
                 </h2>
                 <p className="font-body text-body-sm text-dark-on-surface-variant">
-                  Periksa status pesanan, bantu transaksi gagal, dan tindak lanjuti komplain pelanggan.
+                  Terima tiket masuk, beri catatan tindak lanjut, hingga tutup komplain setelah selesai.
                 </p>
               </div>
-              <div className="flex items-center gap-gutter-sm">
+              <div className="flex flex-wrap items-center gap-gutter-sm">
                 <button
                   type="button"
                   onClick={() => setFilterStatus("OPEN")}
@@ -177,7 +178,29 @@ export default function AdminComplaints() {
                       : "bg-dark-surface-container-lowest border border-dark-outline-variant text-dark-on-surface-variant"
                   }`}
                 >
-                  Perlu Tindakan ({openCount})
+                  Terbuka ({openCount})
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setFilterStatus("IN_PROGRESS")}
+                  className={`px-3 py-1.5 rounded-full font-body text-label-md ${
+                    filterStatus === "IN_PROGRESS"
+                      ? "bg-electric text-on-electric"
+                      : "bg-dark-surface-container-lowest border border-dark-outline-variant text-dark-on-surface-variant"
+                  }`}
+                >
+                  Ditindaklanjuti ({inProgressCount})
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setFilterStatus("RESOLVED")}
+                  className={`px-3 py-1.5 rounded-full font-body text-label-md ${
+                    filterStatus === "RESOLVED"
+                      ? "bg-electric text-on-electric"
+                      : "bg-dark-surface-container-lowest border border-dark-outline-variant text-dark-on-surface-variant"
+                  }`}
+                >
+                  Selesai ({resolvedCount})
                 </button>
                 <button
                   type="button"
@@ -188,7 +211,7 @@ export default function AdminComplaints() {
                       : "bg-dark-surface-container-lowest border border-dark-outline-variant text-dark-on-surface-variant"
                   }`}
                 >
-                  Semua Komplain ({complaints.length})
+                  Semua ({complaints.length})
                 </button>
               </div>
             </div>
@@ -200,8 +223,8 @@ export default function AdminComplaints() {
                     <TableHead>Invoice</TableHead>
                     <TableHead>Pelanggan / WA</TableHead>
                     <TableHead>Status</TableHead>
-                    <TableHead>Detail Komplain &amp; Balasan</TableHead>
-                    <TableHead className="text-right w-44">Aksi</TableHead>
+                    <TableHead>Detail Komplain &amp; Catatan Tindak Lanjut</TableHead>
+                    <TableHead className="text-right w-52">Aksi</TableHead>
                   </TableRow>
                 </TableHeader>
                 <TableBody>
@@ -220,7 +243,15 @@ export default function AdminComplaints() {
                   ) : (
                     visible.map((c) => {
                       const val = c.newValues || {}
-                      const isOpen = (val.status || "OPEN") === "OPEN"
+                      const status = val.status || "OPEN"
+                      const statusLabel =
+                        status === "RESOLVED"
+                          ? "Selesai"
+                          : status === "IN_PROGRESS"
+                            ? "Ditindaklanjuti"
+                            : "Terbuka"
+                      const statusVariant =
+                        status === "RESOLVED" ? "success" : "warning"
                       return (
                         <TableRow key={c.id}>
                           <TableCell>
@@ -239,9 +270,7 @@ export default function AdminComplaints() {
                             </div>
                           </TableCell>
                           <TableCell>
-                            <Badge variant={isOpen ? "warning" : "success"}>
-                              {isOpen ? "Terbuka" : "Selesai"}
-                            </Badge>
+                            <Badge variant={statusVariant}>{statusLabel}</Badge>
                           </TableCell>
                           <TableCell>
                             <div className="flex flex-col gap-1">
@@ -250,24 +279,33 @@ export default function AdminComplaints() {
                               </span>
                               {val.reply && (
                                 <span className="font-body text-body-sm text-success">
-                                  Balasan: {val.reply}
+                                  Catatan Admin: {val.reply}
                                 </span>
                               )}
                               {replyTarget === c.id && (
-                                <div className="flex gap-2 mt-1">
+                                <div className="flex flex-wrap gap-2 mt-1">
                                   <input
                                     type="text"
                                     value={replyText}
                                     onChange={(e) => setReplyText(e.target.value)}
-                                    placeholder="Tulis balasan Admin..."
-                                    className="flex-1 px-2 py-1 rounded bg-dark-surface-container-low border border-dark-outline-variant text-dark-on-surface text-body-sm"
+                                    placeholder="Tulis catatan tindak lanjut / balasan akhir..."
+                                    className="flex-1 min-w-[200px] px-2 py-1 rounded bg-dark-surface-container-low border border-dark-outline-variant text-dark-on-surface text-body-sm"
                                   />
                                   <button
                                     type="button"
-                                    onClick={() => handleReply(c.id)}
+                                    disabled={saving}
+                                    onClick={() => handleReply(c.id, "IN_PROGRESS")}
+                                    className="px-3 py-1 rounded bg-dark-surface-container-low border border-dark-outline-variant text-dark-on-surface text-label-sm"
+                                  >
+                                    Tindak Lanjuti
+                                  </button>
+                                  <button
+                                    type="button"
+                                    disabled={saving}
+                                    onClick={() => handleReply(c.id, "RESOLVED")}
                                     className="px-3 py-1 rounded bg-electric text-on-electric text-label-sm"
                                   >
-                                    Kirim
+                                    Tutup Selesai
                                   </button>
                                 </div>
                               )}
@@ -278,11 +316,11 @@ export default function AdminComplaints() {
                               type="button"
                               onClick={() => {
                                 setReplyTarget(replyTarget === c.id ? null : c.id)
-                                setReplyText("")
+                                setReplyText(val.reply || "")
                               }}
                               className="px-3 py-1.5 rounded bg-electric text-on-electric font-body text-label-md hover:bg-navy transition-colors duration-state-change ease-state-change"
                             >
-                              {isOpen ? "Balas Tiket" : "Edit Balasan"}
+                              {status === "RESOLVED" ? "Edit Catatan" : "Tangani Tiket"}
                             </button>
                           </TableCell>
                         </TableRow>

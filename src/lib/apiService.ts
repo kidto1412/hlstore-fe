@@ -504,6 +504,10 @@ export function listComplaints() {
   return api.get<ApiResponse<any[]>>('/admin/complaints');
 }
 
-export function replyComplaint(id: string, reply: string) {
-  return api.post<ApiResponse<any>>(`/admin/complaints/${id}/reply`, { reply });
+export function replyComplaint(
+  id: string,
+  reply: string,
+  status?: 'OPEN' | 'IN_PROGRESS' | 'RESOLVED',
+) {
+  return api.post<ApiResponse<any>>(`/admin/complaints/${id}/reply`, { reply, status });
 }
