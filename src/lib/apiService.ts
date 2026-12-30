@@ -511,3 +511,22 @@ export function replyComplaint(
 ) {
   return api.post<ApiResponse<any>>(`/admin/complaints/${id}/reply`, { reply, status });
 }
+
+export interface PaymentChannelConfig {
+  code: string;
+  isActive: boolean;
+  adminFee: number;
+  adminFeePct: number;
+}
+
+export function getPaymentGatewayStatus() {
+  return api.get<ApiResponse<{ provider: string; baseUrl: string; hasApiKey: boolean; hasWebhookSecret: boolean }>>('/owner/payment-gateway-status');
+}
+
+export function getPaymentConfigs() {
+  return api.get<ApiResponse<PaymentChannelConfig[]>>('/owner/payment-configs');
+}
+
+export function savePaymentConfigs(configs: PaymentChannelConfig[]) {
+  return api.post<ApiResponse<PaymentChannelConfig[]>>('/owner/payment-configs', { configs });
+}

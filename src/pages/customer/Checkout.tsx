@@ -7,6 +7,8 @@ import {
   createTokovoucherOrder,
   listFintarPaymentMethods,
   syncFintarPayment,
+  getPaymentConfigs,
+  type PaymentChannelConfig,
 } from "@/lib/apiService"
 import { MobileHeader, BottomNav } from "@/components/mobile/Shell"
 
@@ -49,36 +51,43 @@ export default function Checkout() {
   const serverId = searchParams.get("server") || ""
 
   const [methods, setMethods] = useState<PaymentOption[]>(FALLBACK_METHODS)
+  const [channelConfigs, setChannelConfigs] = useState<Record<string, PaymentChannelConfig>>({})
 
   useEffect(() => {
-    listFintarPaymentMethods()
-      .then((res) => {
-        const raw = res.data?.data
-        const list: any[] = Array.isArray(raw?.data)
-          ? raw.data
-          : Array.isArray(raw)
-            ? raw
-            : []
-        if (list.length > 0) {
-          const mapped: PaymentOption[] = list
-            .filter((m) => m.status === "active" || m.active === true || m.is_active === true || !m.status)
-            .map((m) => ({
-              id: m.code || m.id,
-              name: m.name || m.code,
-              desc: m.type === "qr" ? "Scan QR instan" : m.type === "payment_code" ? "Virtual Account otomatis" : "Pembayaran online",
-              icon: mapFintarMethodIcon(String(m.code || "")),
-            }))
-          if (mapped.length > 0) {
-            setMethods([
-              ...mapped,
+    Promise.all([
+      listFintarPaymentMethods().catch(() => null),
+      getPaymentConfigs().catch(() => null),
+    ]).then(([fintarRes, cfgRes]) => {
+      const cfgList: PaymentChannelConfig[] = Array.isArray(cfgRes?.data?.data) ? cfgRes!.data.data : []
+      const cfgMap: Record<string, PaymentChannelConfig> = {}
+      for (const c of cfgList) {
+        cfgMap[String(c.code || "").toLowerCase()] = c
+      }
+      setChannelConfigs(cfgMap)
+
+      const raw = fintarRes?.data?.data
+      const list: any[] = Array.isArray(raw?.data) ? raw.data : Array.isArray(raw) ? raw : []
+      const baseList: PaymentOption[] =
+        list.length > 0
+          ? [
+              ...list
+                .filter((m) => m.status === "active" || m.active === true || m.is_active === true || !m.status)
+                .map((m) => ({
+                  id: m.code || m.id,
+                  name: m.name || m.code,
+                  desc: m.type === "qr" ? "Scan QR instan" : m.type === "payment_code" ? "Virtual Account otomatis" : "Pembayaran online",
+                  icon: mapFintarMethodIcon(String(m.code || "")),
+                })),
               { id: "checkout", name: "Fintar Checkout", desc: "Pilih metode di halaman Fintar", icon: "open_in_new" },
-            ])
-          }
-        }
+            ]
+          : FALLBACK_METHODS
+
+      const activeOnly = baseList.filter((m) => {
+        const cfg = cfgMap[String(m.id || "").toLowerCase()]
+        return !cfg || cfg.isActive !== false
       })
-      .catch(() => {
-        // Gunakan fallback methods jika API Fintar belum merespons
-      })
+      setMethods(activeOnly)
+    })
   }, [])
 
   const availableMethods =
@@ -95,6 +104,19 @@ export default function Checkout() {
       : methods
 
   const [paymentMethod, setPaymentMethod] = useState<string>("qris")
+  const selectedCfg = channelConfigs[String(paymentMethod || "").toLowerCase()]
+  const adminFee =
+    paymentMethod === "RESELLER_BALANCE" || !selectedCfg
+      ? 0
+      : Math.max(0, Number(selectedCfg.adminFee || 0)) +
+        Math.ceil(price * (Math.max(0, Number(selectedCfg.adminFeePct || 0)) / 100))
+  const totalWithFee = price + adminFee
+
+  useEffect(() => {
+    if (availableMethods.length > 0 && !availableMethods.some((m) => m.id === paymentMethod)) {
+      setPaymentMethod(availableMethods[0].id)
+    }
+  }, [availableMethods, paymentMethod])
   const [guestName, setGuestName] = useState("")
   const [guestEmail, setGuestEmail] = useState("")
   const [submitting, setSubmitting] = useState(false)
@@ -331,9 +353,15 @@ export default function Checkout() {
                   <span className="font-mono text-mono-md text-dark-on-surface">{serverId}</span>
                 </div>
               )}
+              {adminFee > 0 && (
+                <div className="flex justify-between pt-gutter-sm border-t border-dark-outline-variant">
+                  <span className="font-body text-body-md text-dark-on-surface-variant">Biaya Admin</span>
+                  <span className="font-mono text-mono-md text-dark-on-surface">{formatRupiah(adminFee)}</span>
+                </div>
+              )}
               <div className="flex justify-between pt-gutter-sm border-t border-dark-outline-variant">
                 <span className="font-body text-label-lg text-dark-on-surface">Total</span>
-                <span className="font-mono text-mono-md text-dark-primary">{formatRupiah(price)}</span>
+                <span className="font-mono text-mono-md text-dark-primary">{formatRupiah(totalWithFee)}</span>
               </div>
             </div>
           </section>
@@ -391,7 +419,7 @@ export default function Checkout() {
         <div className="sticky bottom-0 z-30 bg-dark-surface-container-low border-t border-dark-outline-variant px-gutter-md py-3 flex items-center justify-between gap-gutter-md">
           <div className="flex flex-col">
             <span className="font-body text-body-sm text-dark-on-surface-variant">Total Bayar</span>
-            <span className="font-headline text-title-lg text-on-navy tabular-nums">{formatRupiah(price)}</span>
+            <span className="font-headline text-title-lg text-on-navy tabular-nums">{formatRupiah(totalWithFee)}</span>
           </div>
           <Button
             type="button"
@@ -508,9 +536,15 @@ export default function Checkout() {
                     <span className="font-mono text-mono-md text-dark-on-surface">{serverId}</span>
                   </div>
                 )}
+                {adminFee > 0 && (
+                  <div className="flex justify-between pt-gutter-sm border-t border-dark-outline-variant">
+                    <span className="font-body text-body-md text-dark-on-surface-variant">Biaya Admin</span>
+                    <span className="font-mono text-mono-md text-dark-on-surface">{formatRupiah(adminFee)}</span>
+                  </div>
+                )}
                 <div className="flex justify-between pt-gutter-sm border-t border-dark-outline-variant">
                   <span className="font-body text-label-lg text-dark-on-surface">Total</span>
-                  <span className="font-mono text-mono-md text-dark-primary">{formatRupiah(price)}</span>
+                  <span className="font-mono text-mono-md text-dark-primary">{formatRupiah(totalWithFee)}</span>
                 </div>
               </div>
             </div>
