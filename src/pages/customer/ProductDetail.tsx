@@ -374,204 +374,164 @@ export default function ProductDetail() {
     )
   }
 
+  const handleProceedCheckout = () => {
+    if (!selected || !userIdGame.trim()) return
+    navigate(
+      `/checkout?product=${encodeURIComponent(selected.buyer_sku_code)}&name=${encodeURIComponent(selected.product_name)}&userid=${encodeURIComponent(userIdGame.trim())}&server=${encodeURIComponent(serverId.trim())}&brand=${encodeURIComponent(selected.brand || gameFilter)}&max_price=${total}&supplier_price=${baseTotal}`,
+    )
+  }
+
+  const heroImage = getGameImage(gameFilter, filteredProducts[0]?.brand, gameFilter)
+
   return (
-    <div className="min-h-screen bg-dark-surface">
-      {/* ===== MOBILE VIEW ===== */}
-      <div className="lg:hidden flex flex-col h-screen bg-dark-surface">
-        <MobileHeader title="Pilih Produk" back />
-        <main className="flex-1 overflow-y-auto px-gutter-md py-gutter-md pb-16 lg:pb-0 flex flex-col gap-gutter-md">
-          <div className="flex flex-wrap gap-gutter-md mb-gutter-md">
-            {games.map((g) => (
-              <Button
-                key={g.id}
-                variant={
-                  !!gameFilter && normalize(gameFilter) === normalize(g.name)
-                    ? "primary"
-                    : "secondary"
-                }
-                size="sm"
-                onClick={() => navigate(`/produk?game=${encodeURIComponent(g.name)}`)}
-              >
-                {g.name}
-              </Button>
-            ))}
-          </div>
-
-          <TypeFilterBar
-            availableTypes={availableTypes}
-            totalCount={gameProducts.length}
-            selectedType={typeFilter}
-            onSelectType={setTypeFilter}
-          />
-
-          <div className="grid grid-cols-1 sm:grid-cols-2 gap-gutter-md">
-            {filteredProducts.length === 0 ? (
-              <div className="col-span-full flex flex-col items-center justify-center py-gutter-xl">
-                <span className="material-symbols-outlined text-4xl text-dark-outline-variant mb-gutter-md block">
-                  search_off
-                </span>
-                <p className="font-body text-body-md text-dark-on-surface-variant">
-                  {!gameFilter
-                    ? "Pilih game dari daftar di atas untuk memuat produk."
-                    : `Produk tidak ditemukan untuk "${gameFilter}".`}
-                </p>
-              </div>
-            ) : (
-              filteredProducts.map((product) => (
-                <Card
-                  key={product.buyer_sku_code}
-                  className={cn(
-                    "cursor-pointer group hover:border-electric hover:bg-dark-surface-container-low transition-colors duration-state-change ease-state-change border-transparent",
-                    selected?.buyer_sku_code === product.buyer_sku_code
-                      ? "border-electric shadow-[0_0_0_1px_rgba(37,99,235,0.25)]"
-                      : "",
-                  )}
-                  onClick={() => setSelected(product)}
-                >
-                  <img
-                    src={getGameImage(product.brand, product.product_name, gameFilter)}
-                    alt={product.product_name}
-                    className="w-14 h-14 rounded-lg object-cover mb-gutter-md border border-dark-outline-variant"
-                  />
-                  <CardHeader className="pb-gutter-sm">
-                    <CardTitle className="text-title-md">
-                      {product.product_name}
-                    </CardTitle>
-                    <Badge variant="secondary">{product.brand}</Badge>
-                    <div className="mt-gutter-sm text-body-md font-semibold text-dark-on-surface">
-                      {formatRupiah(calcSellingPrice(product.price))}
-                    </div>
-                  </CardHeader>
-                  <CardContent className="pt-0 flex items-end justify-between">
-                    <span className="text-body-sm text-dark-on-surface-variant">
-                      {product.type}
-                    </span>
-                    <div
-                      className={cn(
-                        "w-8 h-8 rounded-full flex items-center justify-center text-[11px] font-bold transition-all",
-                        selected?.buyer_sku_code === product.buyer_sku_code
-                          ? "bg-electric text-on-electric"
-                          : "bg-dark-surface-container-low border border-dark-outline-variant text-dark-outline-variant",
-                      )}
-                    >
-                      {selected?.buyer_sku_code === product.buyer_sku_code ? "✓" : ""}
-                    </div>
-                  </CardContent>
-                </Card>
-              ))
-            )}
-          </div>
-
-          {selected && (
-            <section className="p-gutter-md rounded-lg bg-dark-surface-container-low border border-dark-outline-variant flex flex-col gap-gutter-md">
-              <CardHeader>
-                <CardTitle className="text-title-md">Ringkasan Pesanan</CardTitle>
-              </CardHeader>
-              <div className="space-y-gutter-md">
-                <div className="flex justify-between text-body-sm">
-                  <span className="text-dark-on-surface-variant">
-                    {selected.product_name}
-                  </span>
-                  <span className="font-semibold text-dark-on-surface">
-                    {formatRupiah(calcSellingPrice(selected.price))}
-                  </span>
-                </div>
-                <div className="flex justify-between text-body-sm text-dark-on-surface-variant">
-                  <span>Game</span>
-                  <span>{selected.brand}</span>
-                </div>
-                <div className="pt-gutter-sm border-t border-dark-outline-variant space-y-gutter-sm">
-                  <div>
-                    <label className="block text-label-sm font-semibold text-dark-on-surface-variant mb-gutter-sm uppercase tracking-wider">
-                      User ID Game
-                    </label>
-                    <Input
-                      placeholder="Masukkan User ID"
-                      value={userIdGame}
-                      onChange={(e) => setUserIdGame(e.target.value)}
-                    />
-                  </div>
-                  <div>
-                    <label className="block text-label-sm font-semibold text-dark-on-surface-variant mb-gutter-sm uppercase tracking-wider">
-                      Server / Zone ID (Opsional)
-                    </label>
-                    <Input
-                      placeholder="Contoh: 2001 (jika game butuh Server ID)"
-                      value={serverId}
-                      onChange={(e) => setServerId(e.target.value)}
-                    />
-                  </div>
-                </div>
-                <div className="pt-gutter-sm border-t border-dark-outline-variant">
-                  <div className="flex justify-between text-body-sm font-semibold text-dark-on-surface mb-gutter-sm">
-                    <span>Total</span>
-                    <span>{formatRupiah(total)}</span>
-                  </div>
-                  <p className="text-body-sm text-dark-outline-variant">
-                    Biaya admin sudah termasuk dalam total.
-                  </p>
-                </div>
-                <Button
-                  className="w-full py-3"
-                  onClick={() => {
-                    if (!selected || !userIdGame) return
-                    navigate(
-                      `/checkout?product=${encodeURIComponent(selected.buyer_sku_code)}&name=${encodeURIComponent(selected.product_name)}&userid=${encodeURIComponent(userIdGame)}&server=${encodeURIComponent(serverId)}&brand=${encodeURIComponent(selected.brand || gameFilter)}&max_price=${total}&supplier_price=${baseTotal}`,
-                    )
-                  }}
-                  disabled={!selected || !userIdGame}
-                >
-                  Lanjutkan Checkout
-                </Button>
-              </div>
-            </section>
-          )}
-
-          {!selected && (
-            <div className="text-center py-gutter-xl flex-1">
-              <Info className="h-8 w-8 text-dark-outline-variant mx-auto mb-gutter-md" />
-              <p className="text-body-sm text-dark-on-surface-variant">
-                Pilih sebuah produk untuk memulai pesanan.
-              </p>
-            </div>
-          )}
-        </main>
-        <BottomNav />
+    <div className="min-h-screen bg-dark-surface flex flex-col">
+      {/* Mobile Header */}
+      <div className="lg:hidden">
+        <MobileHeader title={gameFilter || "Pilih Produk"} back />
       </div>
 
-      {/* ===== DESKTOP VIEW ===== */}
-      <div className="hidden lg:block">
-        <div className="min-h-screen bg-dark-surface py-gutter-xl px-gutter-lg sm:px-gutter-xl lg:px-gutter-xl">
-          <div className="max-w-7xl mx-auto">
-            <nav className="flex items-center gap-gutter-sm mb-gutter-lg">
-              <Link to="/katalog" className="font-body text-label-lg text-dark-on-surface-variant hover:text-on-navy transition-colors duration-state-change ease-state-change">
+      <main className="flex-1 pb-24 lg:pb-12">
+        {/* Game Hero Banner (Ourastore-style) */}
+        <section className="relative overflow-hidden border-b border-navy-surface bg-navy">
+          <div
+            className="absolute inset-0 bg-cover bg-center opacity-20 blur-sm scale-105"
+            style={{ backgroundImage: `url(${heroImage})` }}
+            aria-hidden="true"
+          />
+          <div className="absolute inset-0 bg-gradient-to-t from-dark-surface via-navy/85 to-navy/60" aria-hidden="true" />
+
+          <div className="relative max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-5 sm:py-8">
+            <nav className="hidden lg:flex items-center gap-2 mb-5 text-label-md">
+              <Link to="/" className="text-on-navy-muted hover:text-on-navy transition-colors">
+                Beranda
+              </Link>
+              <span className="text-on-navy-muted">/</span>
+              <Link to="/katalog" className="text-on-navy-muted hover:text-on-navy transition-colors">
                 Katalog
               </Link>
-              <span className="font-body text-label-md text-dark-outline-variant">/</span>
-              <span className="font-body text-label-lg text-dark-on-surface">
-                Pilih Produk
-              </span>
+              <span className="text-on-navy-muted">/</span>
+              <span className="text-on-navy font-semibold">{gameFilter || "Pilih Produk"}</span>
             </nav>
 
-            <div className="grid grid-cols-1 lg:grid-cols-12 gap-gutter-lg">
-              <div className="lg:col-span-8 space-y-gutter-lg">
-                <div className="flex flex-wrap gap-gutter-md mb-gutter-md">
-                  {games.map((g) => (
-                    <Button
-                      key={g.id}
-                      variant={
-                        !!gameFilter && normalize(gameFilter) === normalize(g.name)
-                          ? "primary"
-                          : "secondary"
-                      }
-                      size="sm"
-                      onClick={() => navigate(`/produk?game=${encodeURIComponent(g.name)}`)}
-                    >
-                      {g.name}
-                    </Button>
-                  ))}
+            <div className="flex items-center gap-4 sm:gap-6">
+              <img
+                src={heroImage}
+                alt={gameFilter || "Game"}
+                className="w-20 h-24 sm:w-28 sm:h-32 rounded-xl object-cover border-2 border-electric/60 shadow-xl shrink-0"
+              />
+              <div className="flex flex-col gap-2 min-w-0">
+                <div className="flex flex-wrap items-center gap-2">
+                  <Badge variant="success">Proses Otomatis 24 Jam</Badge>
+                  {user?.role === "RESELLER" && (
+                    <Badge variant="secondary">Harga Khusus Reseller</Badge>
+                  )}
                 </div>
+                <h1 className="font-headline text-headline-md sm:text-headline-lg text-white truncate">
+                  {gameFilter || "Pilih Game Favorit"}
+                </h1>
+                <div className="flex flex-wrap items-center gap-x-4 gap-y-1 text-xs sm:text-body-sm text-on-navy-muted">
+                  <span className="inline-flex items-center gap-1">
+                    <span className="material-symbols-outlined text-sm text-dark-primary" aria-hidden="true">bolt</span>
+                    Pengiriman 1–3 Detik
+                  </span>
+                  <span className="inline-flex items-center gap-1">
+                    <span className="material-symbols-outlined text-sm text-dark-primary" aria-hidden="true">verified_user</span>
+                    100% Resmi &amp; Aman
+                  </span>
+                  <span className="inline-flex items-center gap-1">
+                    <span className="material-symbols-outlined text-sm text-dark-primary" aria-hidden="true">support_agent</span>
+                    Layanan CS 24 Jam
+                  </span>
+                </div>
+              </div>
+            </div>
 
+            {/* Game Switcher Pills */}
+            <div className="flex gap-2 overflow-x-auto pt-4 mt-4 border-t border-white/10 pb-1">
+              {games.map((g) => {
+                const isActive = !!gameFilter && normalize(gameFilter) === normalize(g.name)
+                return (
+                  <button
+                    key={g.id}
+                    type="button"
+                    onClick={() => navigate(`/produk?game=${encodeURIComponent(g.name)}`)}
+                    className={cn(
+                      "px-3.5 py-1.5 rounded-full text-label-md whitespace-nowrap transition-all border",
+                      isActive
+                        ? "bg-electric text-on-electric border-electric shadow-md"
+                        : "bg-navy-surface/70 text-on-navy-muted border-white/10 hover:text-white hover:border-electric/60",
+                    )}
+                  >
+                    {g.name}
+                  </button>
+                )
+              })}
+            </div>
+          </div>
+        </section>
+
+        {/* Main 2-Column Checkout Steps */}
+        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 pt-6 grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
+          {/* Left: Step 1 & Step 2 */}
+          <div className="lg:col-span-8 flex flex-col gap-6">
+            {/* Step 1: Masukkan Data Akun */}
+            <section className="rounded-xl bg-dark-surface-container-lowest border border-dark-outline-variant overflow-hidden">
+              <div className="px-5 py-3.5 bg-navy/60 border-b border-dark-outline-variant flex items-center gap-3">
+                <span className="w-7 h-7 rounded-lg bg-electric text-on-electric font-headline text-label-lg flex items-center justify-center shrink-0">
+                  1
+                </span>
+                <div>
+                  <h2 className="font-headline text-title-md text-dark-on-surface">
+                    Masukkan Data Akun
+                  </h2>
+                  <p className="text-xs text-dark-on-surface-variant">
+                    Pastikan User ID (dan Zone/Server ID jika diminta) sudah benar sebelum order.
+                  </p>
+                </div>
+              </div>
+              <div className="p-5 grid grid-cols-1 sm:grid-cols-2 gap-4">
+                <div>
+                  <label className="block text-label-sm font-semibold text-dark-on-surface-variant mb-1.5 uppercase tracking-wider">
+                    User ID Game *
+                  </label>
+                  <Input
+                    placeholder="Contoh: 147975279"
+                    value={userIdGame}
+                    onChange={(e) => setUserIdGame(e.target.value)}
+                  />
+                </div>
+                <div>
+                  <label className="block text-label-sm font-semibold text-dark-on-surface-variant mb-1.5 uppercase tracking-wider">
+                    Server / Zone ID (Opsional)
+                  </label>
+                  <Input
+                    placeholder="Contoh: 2001 (khusus game ber-Server ID)"
+                    value={serverId}
+                    onChange={(e) => setServerId(e.target.value)}
+                  />
+                </div>
+              </div>
+            </section>
+
+            {/* Step 2: Pilih Nominal Top-Up */}
+            <section className="rounded-xl bg-dark-surface-container-lowest border border-dark-outline-variant overflow-hidden">
+              <div className="px-5 py-3.5 bg-navy/60 border-b border-dark-outline-variant flex items-center justify-between gap-3">
+                <div className="flex items-center gap-3">
+                  <span className="w-7 h-7 rounded-lg bg-electric text-on-electric font-headline text-label-lg flex items-center justify-center shrink-0">
+                    2
+                  </span>
+                  <div>
+                    <h2 className="font-headline text-title-md text-dark-on-surface">
+                      Pilih Nominal Top-Up
+                    </h2>
+                    <p className="text-xs text-dark-on-surface-variant">
+                      {filteredProducts.length} item tersedia • Klik item untuk memilih
+                    </p>
+                  </div>
+                </div>
+              </div>
+
+              <div className="p-4 sm:p-5 flex flex-col gap-4">
                 <TypeFilterBar
                   availableTypes={availableTypes}
                   totalCount={gameProducts.length}
@@ -579,143 +539,151 @@ export default function ProductDetail() {
                   onSelectType={setTypeFilter}
                 />
 
-                <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-gutter-lg">
-                  {filteredProducts.length === 0 ? (
-                    <div className="col-span-full flex flex-col items-center justify-center py-gutter-xl">
-                      <span className="material-symbols-outlined text-4xl text-dark-outline-variant mb-gutter-md block">
-                        search_off
-                      </span>
-                      <p className="font-body text-body-md text-dark-on-surface-variant">
-                        {!gameFilter
-                          ? "Pilih game dari daftar di atas untuk memuat produk."
-                          : `Produk tidak ditemukan untuk "${gameFilter}".`}
-                      </p>
-                    </div>
-                  ) : (
-                    filteredProducts.map((product) => (
-                      <Card
-                        key={product.buyer_sku_code}
-                        className={cn(
-                          "cursor-pointer group hover:border-electric hover:bg-dark-surface-container-low transition-colors duration-state-change ease-state-change border-transparent",
-                          selected?.buyer_sku_code === product.buyer_sku_code
-                            ? "border-electric shadow-[0_0_0_1px_rgba(37,99,235,0.25)]"
-                            : "",
-                        )}
-                        onClick={() => setSelected(product)}
-                      >
-                        <img
-                          src={getGameImage(product.brand, product.product_name, gameFilter)}
-                          alt={product.product_name}
-                          className="w-14 h-14 rounded-lg object-cover mb-gutter-md border border-dark-outline-variant"
-                        />
-                        <CardHeader className="pb-gutter-sm">
-                          <CardTitle className="text-title-md">
-                            {product.product_name}
-                          </CardTitle>
-                          <Badge variant="secondary">{product.brand}</Badge>
-                          <div className="mt-gutter-sm text-body-md font-semibold text-dark-on-surface">
-                            {formatRupiah(calcSellingPrice(product.price))}
-                          </div>
-                        </CardHeader>
-                        <CardContent className="pt-0 flex items-end justify-between">
-                          <span className="text-body-sm text-dark-on-surface-variant">
-                            {product.type}
-                          </span>
-                          <div
-                            className={cn(
-                              "w-8 h-8 rounded-full flex items-center justify-center text-[11px] font-bold transition-all",
-                              selected?.buyer_sku_code === product.buyer_sku_code
-                                ? "bg-electric text-on-electric"
-                                : "bg-dark-surface-container-low border border-dark-outline-variant text-dark-outline-variant",
-                            )}
-                          >
-                            {selected?.buyer_sku_code === product.buyer_sku_code ? "✓" : ""}
-                          </div>
-                        </CardContent>
-                      </Card>
-                    ))
-                  )}
-                </div>
-              </div>
-
-              <div className="lg:col-span-4">
-                <Card className="sticky top-gutter-lg">
-                  <CardHeader>
-                    <CardTitle className="text-title-lg">Ringkasan Pesanan</CardTitle>
-                  </CardHeader>
-                  <CardContent className="pt-0">
-                    {selected ? (
-                      <div className="space-y-gutter-md">
-                        <div className="flex justify-between text-body-sm">
-                          <span className="text-dark-on-surface-variant">
-                            {selected.product_name}
-                          </span>
-                          <span className="font-semibold text-dark-on-surface">
-                            {formatRupiah(calcSellingPrice(selected.price))}
-                          </span>
-                        </div>
-                        <div className="flex justify-between text-body-sm text-dark-on-surface-variant">
-                          <span>Game</span>
-                          <span>{selected.brand}</span>
-                        </div>
-                        <div className="pt-gutter-sm border-t border-dark-outline-variant space-y-gutter-sm">
-                          <div>
-                            <label className="block text-label-sm font-semibold text-dark-on-surface-variant mb-gutter-sm uppercase tracking-wider">
-                              User ID Game
-                            </label>
-                            <Input
-                              placeholder="Masukkan User ID"
-                              value={userIdGame}
-                              onChange={(e) => setUserIdGame(e.target.value)}
-                            />
-                          </div>
-                          <div>
-                            <label className="block text-label-sm font-semibold text-dark-on-surface-variant mb-gutter-sm uppercase tracking-wider">
-                              Server / Zone ID (Opsional)
-                            </label>
-                            <Input
-                              placeholder="Contoh: 2001 (jika game butuh Server ID)"
-                              value={serverId}
-                              onChange={(e) => setServerId(e.target.value)}
-                            />
-                          </div>
-                        </div>
-                        <div className="pt-gutter-sm border-t border-dark-outline-variant">
-                          <div className="flex justify-between text-body-sm font-semibold text-dark-on-surface mb-gutter-sm">
-                            <span>Total</span>
-                            <span>{formatRupiah(total)}</span>
-                          </div>
-                          <p className="text-body-sm text-dark-outline-variant">
-                            Biaya admin sudah termasuk dalam total.
-                          </p>
-                        </div>
-                        <Button
-                          className="w-full py-3"
-                          onClick={() => {
-                            if (!selected || !userIdGame) return
-                            navigate(
-                              `/checkout?product=${encodeURIComponent(selected.buyer_sku_code)}&name=${encodeURIComponent(selected.product_name)}&userid=${encodeURIComponent(userIdGame)}&server=${encodeURIComponent(serverId)}&brand=${encodeURIComponent(selected.brand || gameFilter)}&max_price=${total}&supplier_price=${baseTotal}`,
-                            )
-                          }}
-                          disabled={!selected || !userIdGame}
+                {filteredProducts.length === 0 ? (
+                  <div className="flex flex-col items-center justify-center py-12 text-center">
+                    <span className="material-symbols-outlined text-4xl text-dark-outline-variant mb-2">
+                      search_off
+                    </span>
+                    <p className="font-body text-body-md text-dark-on-surface-variant">
+                      {!gameFilter
+                        ? "Pilih game dari daftar di atas untuk memuat produk."
+                        : `Produk tidak ditemukan untuk "${gameFilter}".`}
+                    </p>
+                  </div>
+                ) : (
+                  <div className="grid grid-cols-2 sm:grid-cols-3 gap-3">
+                    {filteredProducts.map((product) => {
+                      const isSelected = selected?.buyer_sku_code === product.buyer_sku_code
+                      return (
+                        <button
+                          key={product.buyer_sku_code}
+                          type="button"
+                          onClick={() => setSelected(product)}
+                          className={cn(
+                            "relative text-left p-3.5 rounded-xl border transition-all flex flex-col justify-between gap-2.5",
+                            isSelected
+                              ? "bg-electric/15 border-electric shadow-[0_0_0_1px_rgba(37,99,235,0.45)]"
+                              : "bg-dark-surface-container-low border-dark-outline-variant hover:border-electric/60 hover:bg-dark-surface-container",
+                          )}
                         >
-                          Lanjutkan Checkout
-                        </Button>
-                      </div>
-                    ) : (
-                      <div className="text-center py-gutter-xl">
-                        <Info className="h-8 w-8 text-dark-outline-variant mx-auto mb-gutter-md" />
-                        <p className="text-body-sm text-dark-on-surface-variant">
-                          Pilih sebuah produk untuk memulai pesanan.
+                          <div className="flex items-start justify-between gap-2">
+                            <span className="font-body text-sm font-semibold text-dark-on-surface leading-snug line-clamp-2">
+                              {product.product_name}
+                            </span>
+                            {isSelected && (
+                              <span className="w-5 h-5 rounded-full bg-electric text-on-electric flex items-center justify-center text-[11px] font-bold shrink-0">
+                                ✓
+                              </span>
+                            )}
+                          </div>
+
+                          <div className="flex items-end justify-between gap-2 pt-1 border-t border-white/5">
+                            <div>
+                              <span className="block font-mono text-sm sm:text-base font-bold text-dark-primary tabular-nums">
+                                {formatRupiah(calcSellingPrice(product.price))}
+                              </span>
+                              {product.type && (
+                                <span className="block text-[10px] text-dark-on-surface-variant truncate max-w-[120px]">
+                                  {product.type}
+                                </span>
+                              )}
+                            </div>
+                            <span className="material-symbols-outlined text-lg text-dark-primary/80" aria-hidden="true">
+                              diamond
+                            </span>
+                          </div>
+                        </button>
+                      )
+                    })}
+                  </div>
+                )}
+              </div>
+            </section>
+          </div>
+
+          {/* Right: Sticky Ringkasan Pesanan */}
+          <div className="lg:col-span-4">
+            <Card className="sticky top-6 rounded-xl border-dark-outline-variant bg-dark-surface-container-lowest">
+              <CardHeader className="border-b border-dark-outline-variant pb-3">
+                <CardTitle className="text-title-lg flex items-center gap-2">
+                  <span className="material-symbols-outlined text-electric" aria-hidden="true">
+                    receipt_long
+                  </span>
+                  Ringkasan Pesanan
+                </CardTitle>
+              </CardHeader>
+              <CardContent className="pt-4">
+                {selected ? (
+                  <div className="space-y-4">
+                    <div className="flex items-center gap-3 p-3 rounded-lg bg-dark-surface-container-low border border-dark-outline-variant">
+                      <img
+                        src={heroImage}
+                        alt={selected.product_name}
+                        className="w-12 h-12 rounded-lg object-cover shrink-0"
+                      />
+                      <div className="min-w-0">
+                        <p className="font-body text-sm font-semibold text-dark-on-surface truncate">
+                          {selected.product_name}
+                        </p>
+                        <p className="text-xs text-dark-on-surface-variant truncate">
+                          {selected.brand || gameFilter}
                         </p>
                       </div>
-                    )}
-                  </CardContent>
-                </Card>
-              </div>
-            </div>
+                    </div>
+
+                    <div className="space-y-2 text-body-sm">
+                      <div className="flex justify-between">
+                        <span className="text-dark-on-surface-variant">User ID</span>
+                        <span className="font-mono text-dark-on-surface">
+                          {userIdGame.trim() || "Belum diisi"}
+                          {serverId.trim() ? ` (${serverId.trim()})` : ""}
+                        </span>
+                      </div>
+                      <div className="flex justify-between">
+                        <span className="text-dark-on-surface-variant">Harga Item</span>
+                        <span className="font-mono font-semibold text-dark-on-surface tabular-nums">
+                          {priceLoading ? "Mengecek..." : formatRupiah(total)}
+                        </span>
+                      </div>
+                    </div>
+
+                    <div className="pt-3 border-t border-dark-outline-variant">
+                      <div className="flex justify-between items-center mb-1">
+                        <span className="font-body text-label-lg text-dark-on-surface">Total Bayar</span>
+                        <span className="font-headline text-title-lg text-dark-primary tabular-nums">
+                          {formatRupiah(total)}
+                        </span>
+                      </div>
+                      <p className="text-xs text-dark-outline-variant">
+                        Pilih metode pembayaran (QRIS / VA / E-Wallet) di langkah berikutnya.
+                      </p>
+                    </div>
+
+                    <Button
+                      className="w-full py-3 font-semibold"
+                      onClick={handleProceedCheckout}
+                      disabled={!selected || !userIdGame.trim()}
+                    >
+                      {!userIdGame.trim() ? "Isi User ID Terlebih Dahulu" : "Beli Sekarang"}
+                    </Button>
+                  </div>
+                ) : (
+                  <div className="text-center py-8">
+                    <Info className="h-8 w-8 text-dark-outline-variant mx-auto mb-3" />
+                    <p className="text-body-sm text-dark-on-surface-variant">
+                      Isi User ID dan pilih nominal top-up untuk melihat ringkasan pesanan.
+                    </p>
+                  </div>
+                )}
+              </CardContent>
+            </Card>
           </div>
         </div>
+      </main>
+
+      {/* Mobile Bottom Nav */}
+      <div className="lg:hidden">
+        <BottomNav />
       </div>
     </div>
   )
