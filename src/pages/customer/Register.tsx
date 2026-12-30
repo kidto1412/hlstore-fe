@@ -23,6 +23,7 @@ export default function Register() {
   const [resellerPhone, setResellerPhone] = useState("")
   const [resellerEmail, setResellerEmail] = useState("")
   const [resellerPassword, setResellerPassword] = useState("")
+  const [pendingMessage, setPendingMessage] = useState("")
 
   const roleToPath: Record<string, string> = {
     CUSTOMER: "/",
@@ -68,21 +69,33 @@ export default function Register() {
   const handleRegisterReseller = async (e: React.FormEvent) => {
     e.preventDefault()
     setError("")
-    if (!resellerName || !resellerPhone || !resellerEmail || !resellerPassword) {
+    setPendingMessage("")
+    if (!resellerName.trim() || !resellerPhone.trim() || !resellerEmail.trim() || !resellerPassword) {
       setError("Semua field harus diisi")
+      return
+    }
+    if (resellerPassword.length < 6) {
+      setError("Password minimal 6 karakter")
       return
     }
     try {
       const res = await registerReseller({
-        email: resellerEmail,
+        email: resellerEmail.trim(),
         password: resellerPassword,
-        name: resellerName,
-        phone: resellerPhone,
+        name: resellerName.trim(),
+        phone: resellerPhone.trim(),
         role: "RESELLER",
       })
       const payload = res.data.data as any
-      const user = payload.user
-      const accessToken = payload.token || payload.accessToken || ""
+      const user = payload?.user
+      const accessToken = payload?.token || payload?.accessToken || ""
+      if (payload?.status === "PENDING_APPROVAL" || !accessToken) {
+        setPendingMessage(
+          payload?.message ||
+            "Pendaftaran reseller berhasil! Akun Anda berstatus Menunggu Verifikasi (Pending) oleh Owner.",
+        )
+        return
+      }
       localStorage.setItem("token", accessToken)
       setAuth(user, accessToken)
       navigate(roleToPath[user.role] || "/")
@@ -268,6 +281,11 @@ export default function Register() {
             >
               Ajukan Akun Reseller
             </button>
+            {pendingMessage && (
+              <div className="p-3 rounded-md bg-dark-surface-container-low border border-electric text-body-sm text-dark-on-surface">
+                {pendingMessage}
+              </div>
+            )}
           </form>
 
           <div className="text-center mt-gutter-md">

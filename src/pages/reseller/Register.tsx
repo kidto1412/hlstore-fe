@@ -12,6 +12,7 @@ export default function ResellerRegister() {
   const [password, setPassword] = useState("")
   const [confirmPassword, setConfirmPassword] = useState("")
   const [error, setError] = useState("")
+  const [pendingMessage, setPendingMessage] = useState("")
   const navigate = useNavigate()
   const { setAuth } = useAuthStore()
 
@@ -25,8 +26,13 @@ export default function ResellerRegister() {
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault()
     setError("")
-    if (!name || !email || !phone || !password || !confirmPassword) {
-      setError("Semua field harus diisi")
+    setPendingMessage("")
+    if (!name.trim() || !email.trim() || !phone.trim() || !password || !confirmPassword) {
+      setError("Semua field wajib diisi")
+      return
+    }
+    if (password.length < 6) {
+      setError("Password minimal 6 karakter")
       return
     }
     if (password !== confirmPassword) {
@@ -35,15 +41,23 @@ export default function ResellerRegister() {
     }
     try {
       const res = await registerReseller({
-        email,
+        email: email.trim(),
         password,
-        name,
-        phone,
+        name: name.trim(),
+        phone: phone.trim(),
         role: "RESELLER",
       })
-      const { user, token } = res.data.data
-      setAuth(user, token)
-      navigate(roleToPath[user.role] || "/")
+      const payload = res.data.data as any
+      const token = payload?.token || payload?.accessToken
+      if (payload?.status === "PENDING_APPROVAL" || !token) {
+        setPendingMessage(
+          payload?.message ||
+            "Pendaftaran berhasil! Akun reseller Anda berstatus Menunggu Verifikasi (Pending) oleh Owner. Silakan login setelah disetujui.",
+        )
+        return
+      }
+      setAuth(payload.user, token)
+      navigate(roleToPath[payload.user?.role] || "/")
     } catch (err: any) {
       setError(
         err.response?.data?.message ||
@@ -91,6 +105,14 @@ export default function ResellerRegister() {
             {error && (
               <div className="rounded-md border border-error bg-error-container text-on-error-container p-gutter-sm text-body-sm">
                 {error}
+              </div>
+            )}
+            {pendingMessage && (
+              <div className="rounded-md border border-electric bg-dark-surface-container-low text-dark-on-surface p-gutter-sm text-body-sm space-y-2">
+                <p>{pendingMessage}</p>
+                <Button type="button" variant="secondary" size="sm" className="w-full" onClick={() => navigate("/login")}>
+                  Ke Halaman Login
+                </Button>
               </div>
             )}
             <Button type="submit" variant="primary" className="w-full">
