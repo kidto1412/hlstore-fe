@@ -29,6 +29,70 @@ interface RecentTx {
   variant: "success" | "warning" | "error"
 }
 
+interface ChartPoint {
+  key: string
+  label: string
+  revenue: number
+  profit: number
+  count: number
+}
+
+function buildSalesSeries(txs: any[], range: "7d" | "30d" | "6m"): ChartPoint[] {
+  const successTxs = txs.filter((tx) => tx.status === "SUCCESS")
+  const now = new Date()
+
+  if (range === "6m") {
+    const buckets: ChartPoint[] = []
+    for (let i = 5; i >= 0; i--) {
+      const d = new Date(now.getFullYear(), now.getMonth() - i, 1)
+      const key = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}`
+      const label = d.toLocaleDateString("id-ID", { month: "short", year: "2-digit" })
+      buckets.push({ key, label, revenue: 0, profit: 0, count: 0 })
+    }
+    const map = new Map(buckets.map((b) => [b.key, b]))
+    for (const tx of successTxs) {
+      const d = new Date(tx.createdAt)
+      if (Number.isNaN(d.getTime())) continue
+      const key = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}`
+      const bucket = map.get(key)
+      if (bucket) {
+        bucket.revenue += Number(tx.customerPrice || 0)
+        bucket.profit += Number(tx.ownerProfit || 0)
+        bucket.count += 1
+      }
+    }
+    return buckets
+  }
+
+  const days = range === "30d" ? 30 : 7
+  const buckets: ChartPoint[] = []
+  for (let i = days - 1; i >= 0; i--) {
+    const d = new Date(now.getFullYear(), now.getMonth(), now.getDate() - i)
+    const key = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`
+    const label = d.toLocaleDateString("id-ID", { day: "numeric", month: "short" })
+    buckets.push({ key, label, revenue: 0, profit: 0, count: 0 })
+  }
+  const map = new Map(buckets.map((b) => [b.key, b]))
+  for (const tx of successTxs) {
+    const d = new Date(tx.createdAt)
+    if (Number.isNaN(d.getTime())) continue
+    const key = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`
+    const bucket = map.get(key)
+    if (bucket) {
+      bucket.revenue += Number(tx.customerPrice || 0)
+      bucket.profit += Number(tx.ownerProfit || 0)
+      bucket.count += 1
+    }
+  }
+  return buckets
+}
+
+function formatCompactRupiah(val: number): string {
+  if (val >= 1_000_000) return `${(val / 1_000_000).toFixed(1).replace(/\.0$/, "")} jt`
+  if (val >= 1_000) return `${Math.round(val / 1_000)} rb`
+  return String(val)
+}
+
 export default function OwnerDashboard() {
   const navigate = useNavigate()
   const [kpis, setKpis] = useState<KPI[]>([
@@ -38,6 +102,9 @@ export default function OwnerDashboard() {
     { label: "Saldo API Supplier", icon: "account_balance_wallet", iconColor: "text-dark-primary", value: "Rp 0", sub: "Memuat...", subVariant: "text-dark-on-surface-variant" },
   ])
   const [recentTransactions, setRecentTransactions] = useState<RecentTx[]>([])
+  const [allTransactions, setAllTransactions] = useState<any[]>([])
+  const [chartRange, setChartRange] = useState<"7d" | "30d" | "6m">("7d")
+  const [hoveredIdx, setHoveredIdx] = useState<number | null>(null)
   const [loading, setLoading] = useState(true)
 
   useEffect(() => {
@@ -76,6 +143,7 @@ export default function OwnerDashboard() {
           { label: "Keuntungan Bersih", icon: "trending_up", iconColor: "text-success", value: formatRupiah(netProfit), sub: totalRevenue > 0 ? `Margin ${((netProfit / totalRevenue) * 100).toFixed(1)}%` : "0%", subVariant: "text-dark-on-surface-variant" },
           { label: "Saldo Tokovoucher", icon: "account_balance_wallet", iconColor: "text-dark-primary", value: formatRupiah(Number.isFinite(tvSaldo) ? tvSaldo : 0), sub: tvSaldo >= 50000 ? "Saldo aman" : "Saldo menipis", subVariant: tvSaldo >= 50000 ? "text-success" : "text-dark-error" },
         ])
+        setAllTransactions(txs)
         setRecentTransactions(recent)
       })
       .catch(() => {})
@@ -114,6 +182,135 @@ export default function OwnerDashboard() {
               </CardElevated>
             ))}
           </section>
+
+          {(() => {
+            const series = buildSalesSeries(allTransactions, chartRange)
+            const maxRevenue = Math.max(...series.map((p) => p.revenue), 1)
+            const periodRevenue = series.reduce((s, p) => s + p.revenue, 0)
+            const periodProfit = series.reduce((s, p) => s + p.profit, 0)
+            const periodCount = series.reduce((s, p) => s + p.count, 0)
+
+            const now = new Date()
+            const todayKey = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, "0")}-${String(now.getDate()).padStart(2, "0")}`
+            const monthKey = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, "0")}`
+            const successTxs = allTransactions.filter((t) => t.status === "SUCCESS")
+            const todayTxs = successTxs.filter((t) => {
+              const d = new Date(t.createdAt)
+              return !Number.isNaN(d.getTime()) && `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}` === todayKey
+            })
+            const monthTxs = successTxs.filter((t) => {
+              const d = new Date(t.createdAt)
+              return !Number.isNaN(d.getTime()) && `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}` === monthKey
+            })
+            const todayRev = todayTxs.reduce((s, t) => s + Number(t.customerPrice || 0), 0)
+            const monthRev = monthTxs.reduce((s, t) => s + Number(t.customerPrice || 0), 0)
+            const activePoint = hoveredIdx !== null ? series[hoveredIdx] : null
+
+            return (
+              <section className="p-gutter-lg rounded-md bg-dark-surface-container-lowest border border-dark-outline-variant flex flex-col gap-gutter-md">
+                <div className="flex flex-wrap items-center justify-between gap-gutter-sm">
+                  <div className="flex flex-col gap-0.5">
+                    <h2 className="font-headline text-title-lg text-dark-on-surface">Grafik Penjualan</h2>
+                    <p className="font-body text-body-sm text-dark-on-surface-variant">
+                      Tren omzet & keuntungan transaksi sukses ({periodCount} transaksi • {formatRupiah(periodRevenue)})
+                    </p>
+                  </div>
+                  <div className="flex items-center gap-1.5">
+                    {(
+                      [
+                        { id: "7d", label: "7 Hari" },
+                        { id: "30d", label: "30 Hari" },
+                        { id: "6m", label: "6 Bulan" },
+                      ] as const
+                    ).map((opt) => (
+                      <button
+                        key={opt.id}
+                        type="button"
+                        onClick={() => {
+                          setChartRange(opt.id)
+                          setHoveredIdx(null)
+                        }}
+                        className={
+                          chartRange === opt.id
+                            ? "px-3 py-1.5 rounded-full bg-electric text-on-electric font-body text-label-md"
+                            : "px-3 py-1.5 rounded-full bg-dark-surface-container-low border border-dark-outline-variant text-dark-on-surface-variant font-body text-label-md hover:text-dark-on-surface"
+                        }
+                      >
+                        {opt.label}
+                      </button>
+                    ))}
+                  </div>
+                </div>
+
+                <div className="grid grid-cols-1 sm:grid-cols-3 gap-gutter-md">
+                  <div className="p-gutter-md rounded bg-dark-surface-container-low border border-dark-outline-variant">
+                    <span className="font-body text-label-sm text-dark-on-surface-variant">Omzet Hari Ini</span>
+                    <p className="font-headline text-title-md text-dark-on-surface tabular-nums mt-0.5">{formatRupiah(todayRev)}</p>
+                    <span className="font-body text-body-sm text-dark-on-surface-variant">{todayTxs.length} transaksi sukses</span>
+                  </div>
+                  <div className="p-gutter-md rounded bg-dark-surface-container-low border border-dark-outline-variant">
+                    <span className="font-body text-label-sm text-dark-on-surface-variant">Omzet Bulan Ini</span>
+                    <p className="font-headline text-title-md text-dark-on-surface tabular-nums mt-0.5">{formatRupiah(monthRev)}</p>
+                    <span className="font-body text-body-sm text-dark-on-surface-variant">{monthTxs.length} transaksi sukses</span>
+                  </div>
+                  <div className="p-gutter-md rounded bg-dark-surface-container-low border border-dark-outline-variant">
+                    <span className="font-body text-label-sm text-dark-on-surface-variant">
+                      {activePoint ? `Detail: ${activePoint.label}` : "Keuntungan Periode"}
+                    </span>
+                    <p className="font-headline text-title-md text-success tabular-nums mt-0.5">
+                      {formatRupiah(activePoint ? activePoint.revenue : periodProfit)}
+                    </p>
+                    <span className="font-body text-body-sm text-dark-on-surface-variant">
+                      {activePoint
+                        ? `${activePoint.count} transaksi • Untung ${formatRupiah(activePoint.profit)}`
+                        : `Dari ${periodCount} transaksi sukses`}
+                    </span>
+                  </div>
+                </div>
+
+                <div className="flex gap-3 items-end pt-2">
+                  <div className="h-48 flex flex-col justify-between text-right pr-2 border-r border-dark-outline-variant shrink-0">
+                    <span className="font-mono text-[11px] text-dark-on-surface-variant tabular-nums">{formatCompactRupiah(maxRevenue)}</span>
+                    <span className="font-mono text-[11px] text-dark-on-surface-variant tabular-nums">{formatCompactRupiah(Math.round(maxRevenue / 2))}</span>
+                    <span className="font-mono text-[11px] text-dark-on-surface-variant tabular-nums">0</span>
+                  </div>
+                  <div className="flex-1 h-48 flex items-end gap-1.5 overflow-x-auto pb-1">
+                    {series.map((point, idx) => {
+                      const heightPct = point.revenue > 0 ? Math.max(6, Math.round((point.revenue / maxRevenue) * 100)) : 2
+                      const isHovered = hoveredIdx === idx
+                      return (
+                        <div
+                          key={point.key}
+                          onMouseEnter={() => setHoveredIdx(idx)}
+                          onMouseLeave={() => setHoveredIdx(null)}
+                          className="flex-1 min-w-[20px] h-full flex flex-col justify-end items-center gap-1.5 group cursor-pointer"
+                          title={`${point.label}: ${formatRupiah(point.revenue)} (${point.count} transaksi)`}
+                        >
+                          <div className="w-full flex-1 flex items-end justify-center">
+                            <div
+                              style={{ height: `${heightPct}%` }}
+                              className={`w-full max-w-[36px] rounded-t transition-all ${
+                                point.revenue === 0
+                                  ? "bg-dark-surface-container-high"
+                                  : isHovered
+                                    ? "bg-electric shadow-[0_0_12px_rgba(37,99,235,0.45)]"
+                                    : "bg-electric/80 hover:bg-electric"
+                              }`}
+                            />
+                          </div>
+                          {(series.length <= 10 || idx % Math.ceil(series.length / 8) === 0 || idx === series.length - 1) && (
+                            <span className="font-mono text-[10px] text-dark-on-surface-variant whitespace-nowrap">
+                              {point.label}
+                            </span>
+                          )}
+                        </div>
+                      )
+                    })}
+                  </div>
+                </div>
+              </section>
+            )
+          })()}
 
           <div className="grid grid-cols-1 lg:grid-cols-12 gap-gutter-lg items-start">
             <section className="lg:col-span-4 p-gutter-lg rounded-md bg-dark-surface-container-lowest border border-dark-outline-variant flex flex-col gap-gutter-md">

@@ -28,6 +28,8 @@ export default function History() {
   const [transactions, setTransactions] = useState<any[]>([])
   const [loading, setLoading] = useState(true)
   const [filter, setFilter] = useState("Semua")
+  const [startDate, setStartDate] = useState("")
+  const [endDate, setEndDate] = useState("")
 
   const [searchInvoice, setSearchInvoice] = useState("")
   const [trackedTx, setTrackedTx] = useState<any | null>(null)
@@ -39,10 +41,10 @@ export default function History() {
     setLoading(true)
     try {
       if (user) {
-        const res = await listTransactions()
+        const res = await listTransactions({ userId: user.id })
         const list = res.data.data || []
         setTransactions(list)
-        if (list.length > 0 && !trackedTx) setTrackedTx(list[0])
+        if (list.length > 0) setTrackedTx((prev: any) => prev ?? list[0])
       } else {
         const saved: string[] = JSON.parse(localStorage.getItem("hlstore_guest_orders") || "[]")
         if (saved.length === 0) {
@@ -68,8 +70,9 @@ export default function History() {
   }
 
   useEffect(() => {
+    setTrackedTx(null)
     loadOrders()
-  }, [user])
+  }, [user?.id])
 
   const handleTrack = async (e?: React.FormEvent) => {
     e?.preventDefault()
@@ -116,7 +119,22 @@ export default function History() {
     }
   }
 
-  const filtered = filter === "Semua" ? transactions : transactions.filter((tx: Transaction) => tx.status === filter)
+  const filtered = transactions.filter((tx: Transaction) => {
+    if (filter !== "Semua" && tx.status !== filter) return false
+    if (startDate || endDate) {
+      const txTime = new Date(tx.createdAt).getTime()
+      if (Number.isNaN(txTime)) return false
+      if (startDate) {
+        const start = new Date(`${startDate}T00:00:00`).getTime()
+        if (txTime < start) return false
+      }
+      if (endDate) {
+        const end = new Date(`${endDate}T23:59:59.999`).getTime()
+        if (txTime > end) return false
+      }
+    }
+    return true
+  })
 
   if (loading) {
     return (
@@ -184,6 +202,38 @@ export default function History() {
             <h2 className="font-headline text-title-md text-dark-on-surface">
               {user ? "Riwayat Transaksi" : "Pesanan Terakhir (Perangkat Ini)"}
             </h2>
+            <div className="flex items-center gap-1.5 overflow-x-auto pb-1">
+              {statusFilters.map((f) => (
+                <button
+                  key={f}
+                  type="button"
+                  onClick={() => setFilter(f)}
+                  className={
+                    filter === f
+                      ? "px-3 py-1 rounded-full bg-electric text-on-electric font-body text-label-sm shrink-0"
+                      : "px-3 py-1 rounded-full bg-dark-surface-container-low border border-dark-outline-variant text-dark-on-surface-variant font-body text-label-sm shrink-0"
+                  }
+                >
+                  {f === "Semua" ? "Semua" : getTxBadge(f).label}
+                </button>
+              ))}
+            </div>
+            <div className="grid grid-cols-2 gap-2">
+              <input
+                type="date"
+                aria-label="Dari tanggal"
+                value={startDate}
+                onChange={(e) => setStartDate(e.target.value)}
+                className="px-2.5 py-1.5 rounded bg-dark-surface-container-low border border-dark-outline-variant text-dark-on-surface font-body text-body-sm"
+              />
+              <input
+                type="date"
+                aria-label="Sampai tanggal"
+                value={endDate}
+                onChange={(e) => setEndDate(e.target.value)}
+                className="px-2.5 py-1.5 rounded bg-dark-surface-container-low border border-dark-outline-variant text-dark-on-surface font-body text-body-sm"
+              />
+            </div>
             {filtered.map((tx) => {
               const txB = getTxBadge(tx.status)
               const payB = getPaymentBadge(tx.paymentStatus)
@@ -302,7 +352,33 @@ export default function History() {
               <h2 className="font-headline text-headline-md text-dark-on-surface">
                 {user ? "Riwayat Transaksi Terbaru" : "Pesanan Terakhir di Perangkat Ini"}
               </h2>
-              <div className="flex items-center gap-gutter-sm">
+              <div className="flex flex-wrap items-center gap-gutter-sm">
+                <div className="flex items-center gap-1.5">
+                  <input
+                    type="date"
+                    aria-label="Dari tanggal"
+                    value={startDate}
+                    onChange={(e) => setStartDate(e.target.value)}
+                    className="px-2.5 py-1.5 rounded bg-dark-surface-container-low border border-dark-outline-variant text-dark-on-surface font-body text-body-sm"
+                  />
+                  <span className="text-dark-on-surface-variant text-body-sm">–</span>
+                  <input
+                    type="date"
+                    aria-label="Sampai tanggal"
+                    value={endDate}
+                    onChange={(e) => setEndDate(e.target.value)}
+                    className="px-2.5 py-1.5 rounded bg-dark-surface-container-low border border-dark-outline-variant text-dark-on-surface font-body text-body-sm"
+                  />
+                  {(startDate || endDate) && (
+                    <button
+                      type="button"
+                      onClick={() => { setStartDate(""); setEndDate("") }}
+                      className="px-2 py-1.5 rounded bg-dark-surface-container-low border border-dark-outline-variant text-dark-on-surface-variant font-body text-label-sm hover:text-dark-on-surface"
+                    >
+                      Reset
+                    </button>
+                  )}
+                </div>
                 {statusFilters.map((f) => (
                   <button
                     key={f}
