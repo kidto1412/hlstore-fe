@@ -41,6 +41,11 @@ function getProductItemImage(productName: string, type: string): string {
   ) {
     return "/images/items/bundle.svg"
   }
+  const numMatch = productName.match(/\d+/)
+  const nominal = numMatch ? parseInt(numMatch[0], 10) : 0
+  if (nominal >= 2000) return "/images/items/diamond-xl.svg"
+  if (nominal >= 500) return "/images/items/diamond-lg.svg"
+  if (nominal >= 100) return "/images/items/diamond-md.svg"
   return "/images/items/diamond.svg"
 }
 
@@ -80,8 +85,7 @@ function classifyProductCategory(product: SupplierProduct): PromoCategoryKey {
     s.includes("diskon") ||
     s.includes("hemat") ||
     s.includes("event") ||
-    s.includes("hidden") ||
-    s.includes("id2")
+    s.includes("flash")
   ) {
     return "promo"
   }
