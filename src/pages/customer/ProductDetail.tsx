@@ -56,6 +56,21 @@ function getProductIconMeta(productName: string, type: string): { icon: string; 
   }
 }
 
+function getGameBanner(brand?: string, productName?: string, fallbackGame?: string): string {
+  for (const candidate of [brand, productName, fallbackGame]) {
+    if (!candidate) continue
+    const n = candidate.toLowerCase().replace(/[^a-z0-9]/g, "")
+    if (n.includes("mobilelegend") || n.includes("mlbb")) return "/images/banner-ml.jpg"
+    if (n.includes("freefire")) return "/images/banner-ff.jpg"
+    if (n.includes("pubg")) return "/images/banner-pubg.jpg"
+    if (n.includes("honorofking")) return "/images/banner-hok.jpg"
+    if (n.includes("magicchess")) return "/images/banner-mc.jpg"
+    if (n.includes("pointblank")) return "/images/banner-pb.jpg"
+    if (n.includes("roblox") || n.includes("robux")) return "/images/banner-roblox.jpg"
+  }
+  return "/images/SLIDER1.jpeg"
+}
+
 function getGameImage(brand?: string, productName?: string, fallbackGame?: string): string {
   for (const candidate of [brand, productName, fallbackGame]) {
     if (!candidate) continue
@@ -425,6 +440,7 @@ export default function ProductDetail() {
   }
 
   const heroImage = getGameImage(gameFilter, filteredProducts[0]?.brand, gameFilter)
+  const heroBanner = getGameBanner(gameFilter, filteredProducts[0]?.brand, gameFilter)
 
   return (
     <div className="min-h-screen bg-dark-surface flex flex-col">
@@ -436,23 +452,15 @@ export default function ProductDetail() {
       <main className="flex-1 pb-24 lg:pb-12">
         {/* Game Cover / Sampul + Header (Ourastore-style) */}
         <section className="border-b border-navy-surface bg-navy">
-          {/* Top Wide Cover Banner (zero crop) */}
+          {/* Top Full-Width Cover Banner (1344x420 ultra-wide, zero crop) */}
           <div className="relative w-full overflow-hidden bg-dark-surface-container-lowest">
             <img
-              src={heroImage}
-              alt=""
-              aria-hidden="true"
-              className="absolute inset-0 w-full h-full object-cover blur-xl opacity-35 scale-110"
+              src={heroBanner}
+              alt={`Sampul ${gameFilter || "Game"}`}
+              className="w-full h-auto block"
             />
-            <div className="relative max-w-7xl mx-auto">
-              <img
-                src={heroImage}
-                alt={`Sampul ${gameFilter || "Game"}`}
-                className="w-full h-auto max-h-[380px] object-contain mx-auto block"
-              />
-            </div>
             <div
-              className="absolute inset-0 bg-gradient-to-t from-navy via-navy/25 to-transparent pointer-events-none"
+              className="absolute inset-x-0 bottom-0 h-20 bg-gradient-to-t from-navy to-transparent pointer-events-none"
               aria-hidden="true"
             />
           </div>
