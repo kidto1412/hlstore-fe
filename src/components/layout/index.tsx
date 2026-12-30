@@ -304,6 +304,14 @@ export function AdminSidebar() {
 }
 
 export function ResellerSidebar() {
+  const { user } = useAuthStore()
+  const displayName = user?.name || "Reseller"
+  const initials = displayName
+    .split(" ")
+    .map((w) => w[0])
+    .join("")
+    .slice(0, 2)
+    .toUpperCase() || "RS"
   return (
     <aside className="w-64 min-h-[1024px] bg-dark-surface-container-lowest border-r border-dark-outline-variant flex flex-col justify-between p-gutter-md shrink-0">
       <div className="flex flex-col gap-gutter-lg">
@@ -316,7 +324,7 @@ export function ResellerSidebar() {
         </div>
 
         <nav aria-label="Menu Reseller" className="flex flex-col gap-1">
-          <SidebarItem to="/reseller/dashboard" icon={<span className="material-symbols-outlined text-title-md" aria-hidden="true">dashboard</span>} label="Dashboard Reseller" active />
+          <SidebarItem to="/reseller/dashboard" icon={<span className="material-symbols-outlined text-title-md" aria-hidden="true">dashboard</span>} label="Dashboard Reseller" />
           <SidebarItem to="/reseller/produk" icon={<span className="material-symbols-outlined text-title-md" aria-hidden="true">sell</span>} label="Harga Khusus Reseller" />
           <SidebarItem to="/reseller/deposit" icon={<span className="material-symbols-outlined text-title-md" aria-hidden="true">account_balance_wallet</span>} label="Saldo Deposit" />
           <SidebarItem to="/reseller/history" icon={<span className="material-symbols-outlined text-title-md" aria-hidden="true">receipt_long</span>} label="Riwayat Transaksi" />
@@ -325,9 +333,9 @@ export function ResellerSidebar() {
       </div>
 
       <div className="p-3 rounded-md bg-dark-surface-container-low border border-dark-outline-variant flex items-center gap-gutter-sm">
-        <span className="w-9 h-9 rounded-full bg-electric text-on-electric font-headline text-label-lg flex items-center justify-center shrink-0">AR</span>
+        <span className="w-9 h-9 rounded-full bg-electric text-on-electric font-headline text-label-lg flex items-center justify-center shrink-0">{initials}</span>
         <div className="flex flex-col min-w-0">
-          <span className="font-body text-label-md text-dark-on-surface">Aldi Gaming Shop</span>
+          <span className="font-body text-label-md text-dark-on-surface truncate">{displayName}</span>
           <span className="font-body text-body-sm text-dark-on-surface-variant">Reseller Terverifikasi</span>
         </div>
       </div>
