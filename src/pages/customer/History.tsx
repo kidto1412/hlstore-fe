@@ -74,6 +74,29 @@ export default function History() {
     loadOrders()
   }, [user?.id])
 
+  const activeOrderForPolling = trackedTx || transactions[0] || null
+  useEffect(() => {
+    const orderNum = activeOrderForPolling?.orderNumber
+    const status = activeOrderForPolling?.status
+    if (!orderNum || (status !== "PAYMENT_PENDING" && status !== "PROCESSING")) {
+      return
+    }
+    const timer = window.setInterval(async () => {
+      try {
+        const res = await trackTransaction(orderNum)
+        const fresh = res.data?.data
+        if (!fresh) return
+        setTrackedTx((prev: any) => (prev?.orderNumber === fresh.orderNumber || !prev ? fresh : prev))
+        setTransactions((prev) =>
+          prev.map((item) => (item.orderNumber === fresh.orderNumber ? { ...item, ...fresh } : item)),
+        )
+      } catch {
+        // abaikan error jaringan sesaat saat polling
+      }
+    }, 6000)
+    return () => window.clearInterval(timer)
+  }, [activeOrderForPolling?.orderNumber, activeOrderForPolling?.status])
+
   const handleTrack = async (e?: React.FormEvent) => {
     e?.preventDefault()
     setTrackError("")

@@ -200,6 +200,32 @@ export default function Checkout() {
     }
   }
 
+  // Auto-poll status pembayaran setiap 6 detik saat menunggu pembayaran Fintar
+  useEffect(() => {
+    if (!createdOrder?.paymentId) return
+    const st = String(createdOrder.paymentStatus || "").toLowerCase()
+    if (st === "success" || st === "paid" || st === "succeeded" || st === "expired" || st === "failed") {
+      return
+    }
+    const timer = window.setInterval(async () => {
+      try {
+        const res = await syncFintarPayment(createdOrder.paymentId)
+        const data = res.data?.data
+        const fintarStatus = String(data?.fintarStatus || "").toLowerCase()
+        if (fintarStatus === "succeeded" || fintarStatus === "paid" || data?.payment?.status === "SUCCESS") {
+          navigate("/history")
+          return
+        }
+        if (fintarStatus === "expired" || fintarStatus === "failed") {
+          setCreatedOrder((prev) => (prev ? { ...prev, paymentStatus: fintarStatus } : prev))
+        }
+      } catch {
+        // abaikan error jaringan sesaat saat polling
+      }
+    }, 6000)
+    return () => window.clearInterval(timer)
+  }, [createdOrder?.paymentId, createdOrder?.paymentStatus, navigate])
+
   return (
     <div className="min-h-screen bg-dark-surface">
       {/* ===== MOBILE VIEW ===== */}
