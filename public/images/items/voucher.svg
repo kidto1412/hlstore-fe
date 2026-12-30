@@ -1,0 +1,6 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" fill="none">
+  <rect width="64" height="64" rx="14" fill="#2A1806"/>
+  <path d="M10 22C10 19.8 11.8 18 14 18H50C52.2 18 54 19.8 54 22V27C51.2 27 49 29.2 49 32C49 34.8 51.2 37 54 37V42C54 44.2 52.2 46 50 46H14C11.8 46 10 44.2 10 42V37C12.8 37 15 34.8 15 32C15 29.2 12.8 27 10 27V22Z" fill="#F59E0B" stroke="#FDE047" stroke-width="2"/>
+  <line x1="24" y1="22" x2="24" y2="42" stroke="#78350F" stroke-width="2" stroke-dasharray="3 3"/>
+  <text x="38" y="35" text-anchor="middle" fill="#1E1B18" font-family="sans-serif" font-size="10" font-weight="800">VCR</text>
+</svg>

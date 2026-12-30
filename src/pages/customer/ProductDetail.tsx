@@ -16,44 +16,76 @@ import {
 } from "@/lib/apiService"
 import { MobileHeader, BottomNav } from "@/components/mobile/Shell"
 
-function getProductIconMeta(productName: string, type: string): { icon: string; badgeClass: string } {
+function getProductItemImage(productName: string, type: string): string {
   const s = `${productName} ${type}`.toLowerCase()
+  if (s.includes("twilight")) return "/images/items/twilight-pass.svg"
+  if (s.includes("weekly") || s.includes("wdp")) return "/images/items/weekly-pass.svg"
+  if (s.includes("starlight")) return "/images/items/starlight.svg"
+  if (s.includes("first") || s.includes("2x") || s.includes("double") || s.includes("new id")) {
+    return "/images/items/first-topup.svg"
+  }
   if (s.includes("voucher") || s.includes("gift") || s.includes("kode") || s.includes("card")) {
-    return {
-      icon: "confirmation_number",
-      badgeClass: "text-amber-400 bg-amber-500/15 border-amber-400/35",
-    }
+    return "/images/items/voucher.svg"
+  }
+  if (s.includes("uc")) return "/images/items/uc.svg"
+  if (s.includes("robux") || s.includes("rbx")) return "/images/items/robux.svg"
+  if (
+    s.includes("bundle") ||
+    s.includes("paket") ||
+    s.includes("chest") ||
+    s.includes("box") ||
+    s.includes("member") ||
+    s.includes("pass") ||
+    s.includes("vip") ||
+    s.includes("blessing")
+  ) {
+    return "/images/items/bundle.svg"
+  }
+  return "/images/items/diamond.svg"
+}
+
+type PromoCategoryKey = "weekly" | "twilight" | "special" | "first" | "promo" | "normal"
+
+const PROMO_CATEGORIES: { key: PromoCategoryKey; title: string; subtitle: string }[] = [
+  { key: "weekly", title: "Weekly Diamond Pass", subtitle: "Paket mingguan hemat dengan klaim harian" },
+  { key: "twilight", title: "Twilight Pass", subtitle: "Keuntungan spesial level & bonus item" },
+  { key: "special", title: "Special Items", subtitle: "Starlight, membership, bundle, & voucher" },
+  { key: "first", title: "First Top Up (Double Diamonds)", subtitle: "Bonus top-up pertama / New ID" },
+  { key: "promo", title: "Promo & Produk Spesial Lainnya", subtitle: "Penawaran khusus & kategori promo" },
+  { key: "normal", title: "Normal Top Up", subtitle: "Nominal reguler semua jumlah" },
+]
+
+function classifyProductCategory(product: SupplierProduct): PromoCategoryKey {
+  const s = `${product.product_name} ${product.type}`.toLowerCase()
+  if (s.includes("twilight")) return "twilight"
+  if (s.includes("weekly") || s.includes("wdp")) return "weekly"
+  if (s.includes("first") || s.includes("2x") || s.includes("double") || s.includes("new id")) {
+    return "first"
   }
   if (
-    s.includes("weekly") ||
-    s.includes("pass") ||
-    s.includes("member") ||
     s.includes("starlight") ||
-    s.includes("twilight") ||
+    s.includes("member") ||
+    s.includes("pass") ||
+    s.includes("vip") ||
     s.includes("blessing") ||
-    s.includes("vip")
+    s.includes("special") ||
+    s.includes("bundle") ||
+    s.includes("voucher") ||
+    s.includes("gift")
   ) {
-    return {
-      icon: "card_membership",
-      badgeClass: "text-purple-400 bg-purple-500/15 border-purple-400/35",
-    }
+    return "special"
   }
-  if (s.includes("bundle") || s.includes("paket") || s.includes("chest") || s.includes("box")) {
-    return {
-      icon: "inventory_2",
-      badgeClass: "text-emerald-400 bg-emerald-500/15 border-emerald-400/35",
-    }
+  if (
+    s.includes("promo") ||
+    s.includes("diskon") ||
+    s.includes("hemat") ||
+    s.includes("event") ||
+    s.includes("hidden") ||
+    s.includes("id2")
+  ) {
+    return "promo"
   }
-  if (s.includes("uc") || s.includes("robux") || s.includes("coin") || s.includes("cash") || s.includes("token")) {
-    return {
-      icon: "monetization_on",
-      badgeClass: "text-yellow-400 bg-yellow-500/15 border-yellow-400/35",
-    }
-  }
-  return {
-    icon: "diamond",
-    badgeClass: "text-sky-400 bg-sky-500/15 border-sky-400/35",
-  }
+  return "normal"
 }
 
 function getGameBanner(brand?: string, productName?: string, fallbackGame?: string): string {
@@ -616,60 +648,77 @@ export default function ProductDetail() {
                     </p>
                   </div>
                 ) : (
-                  <div className="grid grid-cols-2 sm:grid-cols-3 gap-3">
-                    {filteredProducts.map((product) => {
-                      const isSelected = selected?.buyer_sku_code === product.buyer_sku_code
-                      const iconMeta = getProductIconMeta(product.product_name, product.type)
+                  <div className="flex flex-col gap-6">
+                    {PROMO_CATEGORIES.map((cat) => {
+                      const items = filteredProducts.filter(
+                        (p) => classifyProductCategory(p) === cat.key,
+                      )
+                      if (items.length === 0) return null
                       return (
-                        <button
-                          key={product.buyer_sku_code}
-                          type="button"
-                          onClick={() => setSelected(product)}
-                          className={cn(
-                            "relative text-left p-3.5 rounded-xl border transition-all flex flex-col justify-between gap-2.5",
-                            isSelected
-                              ? "bg-electric/15 border-electric shadow-[0_0_0_1px_rgba(37,99,235,0.45)]"
-                              : "bg-dark-surface-container-low border-dark-outline-variant hover:border-electric/60 hover:bg-dark-surface-container",
-                          )}
-                        >
-                          <div className="flex items-start justify-between gap-2">
-                            <span className="font-body text-sm font-semibold text-dark-on-surface leading-snug line-clamp-2">
-                              {product.product_name}
+                        <div key={cat.key} className="flex flex-col gap-3">
+                          <div className="flex items-center justify-between gap-2 pb-1.5 border-b border-white/10">
+                            <div>
+                              <h3 className="font-headline text-title-sm sm:text-title-md text-dark-on-surface">
+                                {cat.title}
+                              </h3>
+                              <p className="text-[11px] text-dark-on-surface-variant">
+                                {cat.subtitle}
+                              </p>
+                            </div>
+                            <span className="px-2.5 py-0.5 rounded-full bg-dark-surface-container-high text-[11px] font-semibold text-dark-on-surface-variant shrink-0">
+                              {items.length} item
                             </span>
-                            {isSelected && (
-                              <span className="w-5 h-5 rounded-full bg-electric text-on-electric flex items-center justify-center text-[11px] font-bold shrink-0">
-                                ✓
-                              </span>
-                            )}
                           </div>
 
-                          <div className="flex items-end justify-between gap-2 pt-1 border-t border-white/5">
-                            <div>
-                              <span className="block font-mono text-sm sm:text-base font-bold text-dark-primary tabular-nums">
-                                {formatRupiah(calcSellingPrice(product.price))}
-                              </span>
-                              {product.type && (
-                                <span className="block text-[10px] text-dark-on-surface-variant truncate max-w-[120px]">
-                                  {product.type}
-                                </span>
-                              )}
-                            </div>
-                            <span
-                              className={cn(
-                                "w-8 h-8 rounded-lg border flex items-center justify-center shrink-0",
-                                iconMeta.badgeClass,
-                              )}
-                              aria-hidden="true"
-                            >
-                              <span
-                                className="material-symbols-outlined text-lg"
-                                style={{ fontVariationSettings: "'FILL' 1" }}
-                              >
-                                {iconMeta.icon}
-                              </span>
-                            </span>
+                          <div className="grid grid-cols-2 sm:grid-cols-3 gap-3">
+                            {items.map((product) => {
+                              const isSelected = selected?.buyer_sku_code === product.buyer_sku_code
+                              const itemImg = getProductItemImage(product.product_name, product.type)
+                              return (
+                                <button
+                                  key={product.buyer_sku_code}
+                                  type="button"
+                                  onClick={() => setSelected(product)}
+                                  className={cn(
+                                    "relative text-left p-3.5 rounded-xl border transition-all flex flex-col justify-between gap-2.5",
+                                    isSelected
+                                      ? "bg-electric/15 border-electric shadow-[0_0_0_1px_rgba(37,99,235,0.45)]"
+                                      : "bg-dark-surface-container-low border-dark-outline-variant hover:border-electric/60 hover:bg-dark-surface-container",
+                                  )}
+                                >
+                                  <div className="flex items-start justify-between gap-2">
+                                    <span className="font-body text-sm font-semibold text-dark-on-surface leading-snug line-clamp-2">
+                                      {product.product_name}
+                                    </span>
+                                    {isSelected && (
+                                      <span className="w-5 h-5 rounded-full bg-electric text-on-electric flex items-center justify-center text-[11px] font-bold shrink-0">
+                                        ✓
+                                      </span>
+                                    )}
+                                  </div>
+
+                                  <div className="flex items-end justify-between gap-2 pt-1 border-t border-white/5">
+                                    <div className="min-w-0">
+                                      <span className="block font-mono text-sm sm:text-base font-bold text-dark-primary tabular-nums">
+                                        {formatRupiah(calcSellingPrice(product.price))}
+                                      </span>
+                                      {product.type && (
+                                        <span className="block text-[10px] text-dark-on-surface-variant truncate">
+                                          {product.type}
+                                        </span>
+                                      )}
+                                    </div>
+                                    <img
+                                      src={itemImg}
+                                      alt={product.product_name}
+                                      className="w-9 h-9 rounded-lg object-contain shrink-0"
+                                    />
+                                  </div>
+                                </button>
+                              )
+                            })}
                           </div>
-                        </button>
+                        </div>
                       )
                     })}
                   </div>
