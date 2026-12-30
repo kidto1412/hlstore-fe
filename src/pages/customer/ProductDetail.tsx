@@ -436,15 +436,23 @@ export default function ProductDetail() {
       <main className="flex-1 pb-24 lg:pb-12">
         {/* Game Cover / Sampul + Header (Ourastore-style) */}
         <section className="border-b border-navy-surface bg-navy">
-          {/* Top Wide Cover Banner */}
-          <div className="relative w-full h-40 sm:h-56 lg:h-64 overflow-hidden bg-dark-surface-container-lowest">
+          {/* Top Wide Cover Banner (zero crop) */}
+          <div className="relative w-full overflow-hidden bg-dark-surface-container-lowest">
             <img
               src={heroImage}
-              alt={`Sampul ${gameFilter || "Game"}`}
-              className="w-full h-full object-cover object-center"
+              alt=""
+              aria-hidden="true"
+              className="absolute inset-0 w-full h-full object-cover blur-xl opacity-35 scale-110"
             />
+            <div className="relative max-w-7xl mx-auto">
+              <img
+                src={heroImage}
+                alt={`Sampul ${gameFilter || "Game"}`}
+                className="w-full h-auto max-h-[380px] object-contain mx-auto block"
+              />
+            </div>
             <div
-              className="absolute inset-0 bg-gradient-to-t from-navy via-navy/35 to-transparent"
+              className="absolute inset-0 bg-gradient-to-t from-navy via-navy/25 to-transparent pointer-events-none"
               aria-hidden="true"
             />
           </div>
