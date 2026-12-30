@@ -16,6 +16,31 @@ import {
 } from "@/lib/apiService"
 import { MobileHeader, BottomNav } from "@/components/mobile/Shell"
 
+function getProductIcon(productName: string, type: string): string {
+  const s = `${productName} ${type}`.toLowerCase()
+  if (s.includes("voucher") || s.includes("gift") || s.includes("kode") || s.includes("card")) {
+    return "confirmation_number"
+  }
+  if (
+    s.includes("weekly") ||
+    s.includes("pass") ||
+    s.includes("member") ||
+    s.includes("starlight") ||
+    s.includes("twilight") ||
+    s.includes("blessing") ||
+    s.includes("vip")
+  ) {
+    return "card_membership"
+  }
+  if (s.includes("bundle") || s.includes("paket") || s.includes("chest") || s.includes("box")) {
+    return "inventory_2"
+  }
+  if (s.includes("uc") || s.includes("robux") || s.includes("coin") || s.includes("cash") || s.includes("token")) {
+    return "monetization_on"
+  }
+  return "diamond"
+}
+
 function getGameImage(brand?: string, productName?: string, fallbackGame?: string): string {
   for (const candidate of [brand, productName, fallbackGame]) {
     if (!candidate) continue
@@ -595,7 +620,7 @@ export default function ProductDetail() {
                               )}
                             </div>
                             <span className="material-symbols-outlined text-lg text-dark-primary/80" aria-hidden="true">
-                              diamond
+                              {getProductIcon(product.product_name, product.type)}
                             </span>
                           </div>
                         </button>
