@@ -383,6 +383,10 @@ export function confirmAndProcessTransaction(transactionId: string) {
   return api.post<ApiResponse<any>>(`/transactions/${transactionId}/confirm-and-process`);
 }
 
+export function syncSupplierTransactionStatus(transactionId: string) {
+  return api.post<ApiResponse<any>>(`/transactions/${transactionId}/sync-supplier`);
+}
+
 /* ------------------------------------------------------------------ */
 /* Fintar Payment Gateway                                             */
 /* ------------------------------------------------------------------ */
