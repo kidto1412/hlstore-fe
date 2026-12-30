@@ -16,10 +16,13 @@ import {
 } from "@/lib/apiService"
 import { MobileHeader, BottomNav } from "@/components/mobile/Shell"
 
-function getProductIcon(productName: string, type: string): string {
+function getProductIconMeta(productName: string, type: string): { icon: string; badgeClass: string } {
   const s = `${productName} ${type}`.toLowerCase()
   if (s.includes("voucher") || s.includes("gift") || s.includes("kode") || s.includes("card")) {
-    return "confirmation_number"
+    return {
+      icon: "confirmation_number",
+      badgeClass: "text-amber-400 bg-amber-500/15 border-amber-400/35",
+    }
   }
   if (
     s.includes("weekly") ||
@@ -30,15 +33,27 @@ function getProductIcon(productName: string, type: string): string {
     s.includes("blessing") ||
     s.includes("vip")
   ) {
-    return "card_membership"
+    return {
+      icon: "card_membership",
+      badgeClass: "text-purple-400 bg-purple-500/15 border-purple-400/35",
+    }
   }
   if (s.includes("bundle") || s.includes("paket") || s.includes("chest") || s.includes("box")) {
-    return "inventory_2"
+    return {
+      icon: "inventory_2",
+      badgeClass: "text-emerald-400 bg-emerald-500/15 border-emerald-400/35",
+    }
   }
   if (s.includes("uc") || s.includes("robux") || s.includes("coin") || s.includes("cash") || s.includes("token")) {
-    return "monetization_on"
+    return {
+      icon: "monetization_on",
+      badgeClass: "text-yellow-400 bg-yellow-500/15 border-yellow-400/35",
+    }
   }
-  return "diamond"
+  return {
+    icon: "diamond",
+    badgeClass: "text-sky-400 bg-sky-500/15 border-sky-400/35",
+  }
 }
 
 function getGameImage(brand?: string, productName?: string, fallbackGame?: string): string {
@@ -588,6 +603,7 @@ export default function ProductDetail() {
                   <div className="grid grid-cols-2 sm:grid-cols-3 gap-3">
                     {filteredProducts.map((product) => {
                       const isSelected = selected?.buyer_sku_code === product.buyer_sku_code
+                      const iconMeta = getProductIconMeta(product.product_name, product.type)
                       return (
                         <button
                           key={product.buyer_sku_code}
@@ -622,8 +638,19 @@ export default function ProductDetail() {
                                 </span>
                               )}
                             </div>
-                            <span className="material-symbols-outlined text-lg text-dark-primary/80" aria-hidden="true">
-                              {getProductIcon(product.product_name, product.type)}
+                            <span
+                              className={cn(
+                                "w-8 h-8 rounded-lg border flex items-center justify-center shrink-0",
+                                iconMeta.badgeClass,
+                              )}
+                              aria-hidden="true"
+                            >
+                              <span
+                                className="material-symbols-outlined text-lg"
+                                style={{ fontVariationSettings: "'FILL' 1" }}
+                              >
+                                {iconMeta.icon}
+                              </span>
                             </span>
                           </div>
                         </button>
