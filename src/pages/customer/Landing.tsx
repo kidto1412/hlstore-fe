@@ -99,7 +99,7 @@ export default function Landing() {
                   <img
                     src={slide.image}
                     alt={slide.name}
-                    className="w-full h-56 sm:h-72 md:h-96 lg:h-[440px] object-cover"
+                    className="w-full h-auto block"
                   />
                 </div>
               ))}
