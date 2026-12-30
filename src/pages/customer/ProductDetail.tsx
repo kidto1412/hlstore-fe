@@ -18,17 +18,17 @@ import { MobileHeader, BottomNav } from "@/components/mobile/Shell"
 
 function getProductItemImage(productName: string, type: string): string {
   const s = `${productName} ${type}`.toLowerCase()
-  if (s.includes("twilight")) return "/images/items/twilight-pass.svg"
-  if (s.includes("weekly") || s.includes("wdp")) return "/images/items/weekly-pass.svg"
-  if (s.includes("starlight")) return "/images/items/starlight.svg"
+  if (s.includes("twilight")) return "/images/items/twilight-pass.jpg"
+  if (s.includes("weekly") || s.includes("wdp")) return "/images/items/weekly-pass.jpg"
+  if (s.includes("starlight")) return "/images/items/starlight.jpg"
   if (s.includes("first") || s.includes("2x") || s.includes("double") || s.includes("new id")) {
-    return "/images/items/first-topup.svg"
+    return "/images/items/first-topup.jpg"
   }
   if (s.includes("voucher") || s.includes("gift") || s.includes("kode") || s.includes("card")) {
-    return "/images/items/voucher.svg"
+    return "/images/items/voucher.jpg"
   }
-  if (s.includes("uc")) return "/images/items/uc.svg"
-  if (s.includes("robux") || s.includes("rbx")) return "/images/items/robux.svg"
+  if (s.includes("uc")) return "/images/items/uc.jpg"
+  if (s.includes("robux") || s.includes("rbx")) return "/images/items/robux.jpg"
   if (
     s.includes("bundle") ||
     s.includes("paket") ||
@@ -39,14 +39,14 @@ function getProductItemImage(productName: string, type: string): string {
     s.includes("vip") ||
     s.includes("blessing")
   ) {
-    return "/images/items/bundle.svg"
+    return "/images/items/bundle.jpg"
   }
   const numMatch = productName.match(/\d+/)
   const nominal = numMatch ? parseInt(numMatch[0], 10) : 0
-  if (nominal >= 2000) return "/images/items/diamond-xl.svg"
-  if (nominal >= 500) return "/images/items/diamond-lg.svg"
-  if (nominal >= 100) return "/images/items/diamond-md.svg"
-  return "/images/items/diamond.svg"
+  if (nominal >= 2000) return "/images/items/diamond-xl.jpg"
+  if (nominal >= 500) return "/images/items/diamond-lg.jpg"
+  if (nominal >= 100) return "/images/items/diamond-md.jpg"
+  return "/images/items/diamond.jpg"
 }
 
 type PromoCategoryKey = "weekly" | "twilight" | "special" | "first" | "promo" | "normal"
@@ -715,7 +715,7 @@ export default function ProductDetail() {
                                     <img
                                       src={itemImg}
                                       alt={product.product_name}
-                                      className="w-9 h-9 rounded-lg object-contain shrink-0"
+                                      className="w-11 h-11 rounded-lg object-cover shrink-0 border border-white/10"
                                     />
                                   </div>
                                 </button>
