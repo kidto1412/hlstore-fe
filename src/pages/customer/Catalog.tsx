@@ -95,30 +95,20 @@ export default function Catalog() {
             ))}
           </div>
 
-          <h2 className="font-headline text-title-lg text-dark-on-surface mb-gutter-md">Pilih Game</h2>
-          <div className="flex flex-col gap-gutter-md">
+          <h2 className="font-headline text-title-lg text-dark-on-surface mb-gutter-sm">Pilih Game</h2>
+          <div className="grid grid-cols-3 gap-2.5">
             {filtered.map((game) => (
               <CardInteractive
                 key={game.id}
                 href={`/produk?game=${encodeURIComponent(game.name)}`}
-                className="flex flex-col overflow-hidden"
+                className="flex flex-col overflow-hidden rounded-xl border border-dark-outline-variant bg-dark-surface-container-low hover:border-electric transition-all"
               >
-                <img src={getGameImage(game.name)} alt={game.name} className="w-full h-44 object-cover border-b border-dark-outline-variant" />
-                <div className="p-gutter-md flex flex-col gap-gutter-sm">
-                  <header className="flex flex-col gap-gutter-xs">
-                    <div className="flex items-center justify-between gap-2">
-                      <h3 className="font-headline text-title-lg text-dark-on-surface">{game.name}</h3>
-                      <Badge variant="success">Otomatis</Badge>
-                    </div>
-                    <p className="font-body text-body-sm text-dark-on-surface-variant">{game.category || "Top-up game"}</p>
-                  </header>
-                  <div className="flex flex-col gap-gutter-sm pt-gutter-sm border-t border-dark-outline-variant">
-                    <div className="flex items-center justify-between">
-                      <span className="font-body text-label-md text-dark-on-surface-variant">Mulai dari</span>
-                      <span className="font-body text-label-lg text-dark-primary inline-flex items-center gap-1">
-                        Top Up <span className="material-symbols-outlined text-title-md" aria-hidden="true">arrow_forward</span>
-                      </span>
-                    </div>
+                <div className="relative aspect-[4/5] w-full overflow-hidden">
+                  <img src={getGameImage(game.name)} alt={game.name} className="w-full h-full object-cover" />
+                  <div className="absolute inset-x-0 bottom-0 bg-gradient-to-t from-black/90 via-black/45 to-transparent p-2 pt-5">
+                    <h3 className="font-headline text-xs text-white leading-tight line-clamp-2 text-center">
+                      {game.name}
+                    </h3>
                   </div>
                 </div>
               </CardInteractive>

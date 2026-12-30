@@ -176,7 +176,7 @@ export default function Landing() {
             <span className="font-body text-label-md px-3 py-1 rounded-full bg-dark-surface-container-high text-dark-on-surface">{games.length} Game Aktif • Proses Instan</span>
           </div>
 
-          <div className="grid grid-cols-1 md:grid-cols-3 gap-gutter-lg items-stretch">
+          <div className="grid grid-cols-3 sm:grid-cols-4 lg:grid-cols-5 gap-3 sm:gap-4 items-stretch mt-gutter-md">
             {filteredGames.length === 0 ? (
               <div className="col-span-full flex flex-col items-center justify-center py-gutter-xl">
                 <span className="material-symbols-outlined text-4xl text-dark-outline-variant mb-gutter-md block">search_off</span>
@@ -184,28 +184,22 @@ export default function Landing() {
               </div>
             ) : (
               filteredGames.map((game) => (
-                <CardInteractive key={game.id} href={`#order-${game.id}`} className="flex flex-col overflow-hidden" onClick={() => navigate(`/produk?game=${encodeURIComponent(game.name)}`)}>
-                  <div className="relative">
-                    <img src={getGameImage(game.name)} alt={game.name} className="w-full h-64 object-cover border-b border-dark-outline-variant" />
-                    <span className="font-body text-label-md absolute top-3 right-3 px-2.5 py-1 rounded-full bg-navy text-on-navy border border-navy-surface">Otomatis 24 Jam</span>
-                  </div>
-                  <div className="p-gutter-lg flex-1 flex flex-col justify-between gap-gutter-md">
-                    <header className="flex flex-col gap-1">
-                      <h3 className="font-headline text-title-lg text-dark-on-surface">{game.name}</h3>
-                      <p className="font-body text-body-sm text-dark-on-surface-variant">{game.description || "Katalog resmi dari supplier"}</p>
-                    </header>
-                    <div className="pt-gutter-sm border-t border-dark-outline-variant">
-                      <a
-                        href={`#order-${game.id}`}
-                        className="w-full inline-flex items-center justify-center gap-gutter-sm px-gutter-md py-2.5 rounded bg-electric text-on-electric font-body hover:bg-navy transition-colors duration-state-change"
-                        onClick={(e) => {
-                          e.preventDefault()
-                          navigate(`/produk?game=${encodeURIComponent(game.name)}`)
-                        }}
-                      >
-                        <span className="font-body text-label-lg">Top Up Sekarang</span>
-                        <span className="material-symbols-outlined text-title-md" aria-hidden="true">arrow_forward</span>
-                      </a>
+                <CardInteractive
+                  key={game.id}
+                  href={`/produk?game=${encodeURIComponent(game.name)}`}
+                  className="flex flex-col overflow-hidden rounded-xl border border-dark-outline-variant bg-dark-surface-container-low hover:border-electric transition-all group"
+                  onClick={() => navigate(`/produk?game=${encodeURIComponent(game.name)}`)}
+                >
+                  <div className="relative aspect-[4/5] w-full overflow-hidden">
+                    <img
+                      src={getGameImage(game.name)}
+                      alt={game.name}
+                      className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-300"
+                    />
+                    <div className="absolute inset-x-0 bottom-0 bg-gradient-to-t from-black/90 via-black/45 to-transparent p-2 sm:p-3 pt-6">
+                      <h3 className="font-headline text-xs sm:text-title-sm text-white leading-tight line-clamp-2 text-center">
+                        {game.name}
+                      </h3>
                     </div>
                   </div>
                 </CardInteractive>
