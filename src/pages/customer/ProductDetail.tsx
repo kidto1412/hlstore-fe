@@ -60,7 +60,7 @@ function getGameBanner(brand?: string, productName?: string, fallbackGame?: stri
   for (const candidate of [brand, productName, fallbackGame]) {
     if (!candidate) continue
     const n = candidate.toLowerCase().replace(/[^a-z0-9]/g, "")
-    if (n.includes("mobilelegend") || n.includes("mlbb")) return "/images/banner-ml.jpg?v=2"
+    if (n.includes("mobilelegend") || n.includes("mlbb")) return "/images/banner-ml.jpg?v=3"
     if (n.includes("freefire")) return "/images/banner-ff.jpg"
     if (n.includes("pubg")) return "/images/banner-pubg.jpg"
     if (n.includes("honorofking")) return "/images/banner-hok.jpg"
