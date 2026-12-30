@@ -22,6 +22,7 @@ const faqs = [
 export default function Help() {
   const [orderNumber, setOrderNumber] = useState("")
   const [whatsapp, setWhatsapp] = useState("")
+  const [refundAccount, setRefundAccount] = useState("")
   const [message, setMessage] = useState("")
   const [submitting, setSubmitting] = useState(false)
   const [feedback, setFeedback] = useState<{ type: "ok" | "err"; text: string } | null>(null)
@@ -34,17 +35,21 @@ export default function Help() {
       return
     }
     setSubmitting(true)
+    const fullMessage = refundAccount.trim()
+      ? `${message.trim()} | Tujuan Refund: ${refundAccount.trim()}`
+      : message.trim()
     try {
       await submitComplaint({
         orderNumber: orderNumber.trim() || undefined,
         whatsapp: whatsapp.trim() || undefined,
-        message: message.trim(),
+        message: fullMessage,
       })
 
       const waText = [
         "Halo Admin, saya butuh bantuan transaksi top-up:",
         orderNumber.trim() ? `No. Invoice: ${orderNumber.trim()}` : null,
         whatsapp.trim() ? `No. WA: ${whatsapp.trim()}` : null,
+        refundAccount.trim() ? `Rekening/E-Wallet Refund: ${refundAccount.trim()}` : null,
         `Kendala: ${message.trim()}`,
       ]
         .filter(Boolean)
@@ -62,6 +67,7 @@ export default function Help() {
       })
       setOrderNumber("")
       setWhatsapp("")
+      setRefundAccount("")
       setMessage("")
     } catch (err: any) {
       setFeedback({
@@ -142,6 +148,17 @@ export default function Help() {
                   placeholder="081234567890"
                   inputMode="numeric"
                   className="w-full px-3 py-2 rounded bg-dark-surface-container-low border border-dark-outline-variant text-dark-on-surface font-mono text-mono-md placeholder:text-dark-outline focus:border-electric focus:ring-1 focus:ring-electric"
+                />
+              </label>
+
+              <label className="flex flex-col gap-1.5">
+                <span className="font-body text-label-md text-dark-on-surface">Rekening / E-Wallet Tujuan Refund (Opsional)</span>
+                <input
+                  type="text"
+                  value={refundAccount}
+                  onChange={(e) => setRefundAccount(e.target.value)}
+                  placeholder="Contoh: BCA 1234567890 a.n. Budi / DANA 0812..."
+                  className="w-full px-3 py-2 rounded bg-dark-surface-container-low border border-dark-outline-variant text-dark-on-surface font-body text-body-md placeholder:text-dark-outline focus:border-electric focus:ring-1 focus:ring-electric"
                 />
               </label>
 
@@ -236,6 +253,17 @@ export default function Help() {
                   placeholder="081234567890"
                   inputMode="numeric"
                   className="w-full px-3 py-2 rounded bg-dark-surface-container-low border border-dark-outline-variant text-dark-on-surface font-mono text-mono-md placeholder:text-dark-outline focus:border-electric focus:ring-1 focus:ring-electric"
+                />
+              </label>
+
+              <label className="flex flex-col gap-1.5">
+                <span className="font-body text-label-md text-dark-on-surface">Rekening / E-Wallet Tujuan Refund (Opsional)</span>
+                <input
+                  type="text"
+                  value={refundAccount}
+                  onChange={(e) => setRefundAccount(e.target.value)}
+                  placeholder="Contoh: BCA 1234567890 a.n. Budi / DANA 0812..."
+                  className="w-full px-3 py-2 rounded bg-dark-surface-container-low border border-dark-outline-variant text-dark-on-surface font-body text-body-md placeholder:text-dark-outline focus:border-electric focus:ring-1 focus:ring-electric"
                 />
               </label>
 

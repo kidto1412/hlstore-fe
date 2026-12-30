@@ -484,7 +484,10 @@ export function listAdminTransactions() {
   return api.get<ApiResponse<any[]>>('/admin/transactions')
 }
 
-export function updateAdminTransactionStatus(id: string, body: { status: string; adminId: string }) {
+export function updateAdminTransactionStatus(
+  id: string,
+  body: { status: string; adminId: string; failedReason?: string },
+) {
   return api.patch<ApiResponse<any>>(`/admin/transactions/${id}/status`, body)
 }
 

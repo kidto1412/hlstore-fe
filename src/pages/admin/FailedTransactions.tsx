@@ -54,12 +54,16 @@ export default function AdminFailed() {
     }
   }
 
-  const markRefunded = async (id: string) => {
+  const markRefunded = async (id: string, note?: string) => {
     if (!user?.id) return
     setSaving(true)
     setFeedback("")
     try {
-      await updateAdminTransactionStatus(id, { status: "REFUNDED", adminId: user.id })
+      await updateAdminTransactionStatus(id, {
+        status: "REFUNDED",
+        adminId: user.id,
+        failedReason: note?.trim() || "Refund manual oleh Admin",
+      })
       setFeedback("Transaksi ditandai REFUNDED.")
       setSelectedTx(null)
       fetchFailed()
@@ -373,7 +377,7 @@ export default function AdminFailed() {
             </div>
 
             <div className="flex flex-wrap justify-end gap-2 border-t border-dark-outline-variant pt-3">
-              <Button type="button" size="sm" variant="secondary" disabled={saving} onClick={() => markRefunded(selectedTx.id)}>
+              <Button type="button" size="sm" variant="secondary" disabled={saving} onClick={() => markRefunded(selectedTx.id, escalationNote)}>
                 Tandai Refund
               </Button>
               {selectedTx.paymentStatus !== "FAILED" && (

@@ -349,8 +349,11 @@ export default function OwnerTransactionMgmt() {
                 <span className="text-dark-on-surface">{new Date(selectedTx.createdAt).toLocaleString("id-ID")}</span>
               </div>
               <div>
-                <span className="text-dark-on-surface-variant block">Pelanggan</span>
+                <span className="text-dark-on-surface-variant block">Pelanggan &amp; Kontak</span>
                 <span className="text-dark-on-surface">{selectedTx.user?.name || "Guest"} ({selectedTx.user?.role || "CUSTOMER"})</span>
+                <span className="text-[11px] text-dark-on-surface-variant block">
+                  {selectedTx.user?.email || "—"} • WA: {selectedTx.user?.phone || "—"}
+                </span>
               </div>
               <div>
                 <span className="text-dark-on-surface-variant block">Game / Produk</span>
@@ -371,6 +374,9 @@ export default function OwnerTransactionMgmt() {
               <div>
                 <span className="text-dark-on-surface-variant block">Status Pembayaran</span>
                 <Badge variant={selectedTx.paymentStatus === "SUCCESS" ? "success" : "warning"}>{selectedTx.paymentStatus}</Badge>
+                <span className="text-[11px] text-dark-on-surface-variant block mt-0.5">
+                  {selectedTx.payments?.[0]?.methodDetail || "—"}
+                </span>
               </div>
               <div>
                 <span className="text-dark-on-surface-variant block">Status Top-Up</span>
@@ -413,7 +419,7 @@ export default function OwnerTransactionMgmt() {
                     type="text"
                     value={manualNote}
                     onChange={(e) => setManualNote(e.target.value)}
-                    placeholder="Contoh: Refund manual / verifikasi"
+                    placeholder="Contoh: Refund ke BCA 123456 a.n. Budi"
                     className="px-3 py-2 rounded bg-dark-surface-container-low border border-dark-outline-variant text-dark-on-surface text-body-sm"
                   />
                 </label>
