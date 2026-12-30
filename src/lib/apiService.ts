@@ -234,6 +234,24 @@ export function manageAdmin(userId: string, body: { action: string }) {
   return api.post<ApiResponse<any>>(`/owner/admins/${userId}`, body)
 }
 
+export function ownerListResellers() {
+  return api.get<ApiResponse<any[]>>('/owner/resellers')
+}
+
+export function ownerUpdateResellerStatus(
+  resellerId: string,
+  body: { action?: 'approve' | 'reject'; isActive?: boolean; role?: string },
+) {
+  return api.patch<ApiResponse<any>>(`/owner/resellers/${resellerId}/status`, body)
+}
+
+export function ownerAdjustResellerBalance(
+  resellerId: string,
+  body: { mode: 'add' | 'subtract' | 'set'; amount: number },
+) {
+  return api.post<ApiResponse<any>>(`/owner/resellers/${resellerId}/balance`, body)
+}
+
 export function manageReseller(userId: string, body: { action: string }) {
   return api.post<ApiResponse<any>>(`/owner/resellers/${userId}`, body)
 }
