@@ -28,19 +28,11 @@ export default function Landing() {
   const [activeSlide, setActiveSlide] = useState(0)
   const [isPaused, setIsPaused] = useState(false)
 
-  const heroSlides =
-    games.length > 0
-      ? games.map((g) => ({
-          id: g.id,
-          name: g.name,
-          image: getGameImage(g.name),
-          href: `/produk?game=${encodeURIComponent(g.name)}`,
-        }))
-      : [
-          { id: "ml", name: "Mobile Legends", image: "/images/game-ml.png", href: "/produk?game=Mobile%20Legends" },
-          { id: "ff", name: "Free Fire", image: "/images/game-ff.png", href: "/produk?game=Free%20Fire" },
-          { id: "pubg", name: "PUBG Mobile", image: "/images/game-pubg.png", href: "/produk?game=PUBG%20Mobile" },
-        ]
+  const heroSlides = [
+    { id: "slider-1", name: "HLSTORE Promo 1", image: "/images/SLIDER1.jpeg" },
+    { id: "slider-2", name: "HLSTORE Promo 2", image: "/images/SLIDER2.jpeg" },
+    { id: "slider-3", name: "HLSTORE Promo 3", image: "/images/SLIDER3.jpeg" },
+  ]
 
   useEffect(() => {
     if (heroSlides.length <= 1 || isPaused) return
@@ -91,135 +83,85 @@ export default function Landing() {
       </div>
 
       <main className="flex-1 overflow-y-auto pb-16 lg:pb-0">
-        {/* Hero & Quick Check Status */}
-        <section className="px-gutter-lg py-gutter-lg">
-          <section className="grid grid-cols-1 lg:grid-cols-12 gap-gutter-xl items-center bg-navy border border-navy-surface rounded-lg p-gutter-xl">
-            <div className="lg:col-span-6 flex flex-col gap-gutter-md">
-              <div className="inline-flex items-center gap-2 self-start px-3 py-1 rounded-full bg-navy-surface border border-electric text-on-navy">
-                <span className="w-2 h-2 rounded-full bg-success" aria-hidden="true"></span>
-                <span className="font-body text-label-md">Layanan Top Up Otomatis 24 Jam • Proses 1–3 Detik</span>
-              </div>
-
-              <h1 className="font-headline text-display-lg text-on-navy text-balance">
-                Top Up Game Resmi, Cepat & Terpercaya
-              </h1>
-
-              <p className="font-body text-body-lg text-on-navy-muted text-pretty max-w-prose">
-                Diamond Mobile Legends, Free Fire, dan UC PUBG Mobile diproses otomatis 24 jam lewat API supplier resmi. Bayar praktis dengan QRIS, Virtual Account, atau E-Wallet.
-              </p>
-
-              {/* Quick Check Transaction Bar */}
-              <div className="mt-1 p-gutter-md rounded-md bg-navy-surface border border-navy-surface flex flex-col sm:flex-row items-stretch sm:items-end gap-gutter-sm">
-                <div className="flex-1 flex flex-col gap-1">
-                  <span className="font-body text-label-md text-on-navy">Cari Game</span>
-                  <div className="relative flex items-center">
-                    <span className="material-symbols-outlined text-title-md text-dark-on-surface-variant absolute left-3 pointer-events-none">search</span>
-                    <input
-                      type="text"
-                      placeholder="Cari nama game (Mobile Legends, Free Fire, PUBG Mobile)"
-                      onChange={(e) => setSearchQuery(e.target.value)}
-                      className="w-full pl-10 pr-3 py-2.5 rounded bg-dark-surface-container-low border border-dark-outline-variant text-dark-on-surface font-mono text-mono-md placeholder:text-dark-outline focus:border-electric focus:ring-1 focus:ring-electric"
-                    />
-                  </div>
+        {/* Hero Banner Slider */}
+        <section className="px-gutter-lg py-gutter-lg flex flex-col gap-gutter-md">
+          <div
+            className="relative w-full overflow-hidden rounded-lg border border-navy-surface bg-navy group"
+            onMouseEnter={() => setIsPaused(true)}
+            onMouseLeave={() => setIsPaused(false)}
+          >
+            <div
+              className="flex transition-transform duration-500 ease-out"
+              style={{ transform: `translateX(-${activeSlide * 100}%)` }}
+            >
+              {heroSlides.map((slide) => (
+                <div key={slide.id} className="relative w-full shrink-0">
+                  <img
+                    src={slide.image}
+                    alt={slide.name}
+                    className="w-full h-56 sm:h-72 md:h-96 lg:h-[440px] object-cover"
+                  />
                 </div>
-                <Button variant="primary" className="shrink-0 px-gutter-lg">
-                  Cari
-                </Button>
-              </div>
-
-              <div className="flex flex-wrap items-center gap-gutter-lg pt-1">
-                <span className="font-body text-label-md text-on-navy-muted inline-flex items-center gap-1.5">
-                  <span className="material-symbols-outlined text-title-md text-dark-primary" aria-hidden="true">bolt</span> Proses Otomatis 24 Jam
-                </span>
-                <span className="font-body text-label-md text-on-navy-muted inline-flex items-center gap-1.5">
-                  <span className="material-symbols-outlined text-title-md text-dark-primary" aria-hidden="true">verified_user</span> Pembayaran Terverifikasi
-                </span>
-                <span className="font-body text-label-md text-on-navy-muted inline-flex items-center gap-1.5">
-                  <span className="material-symbols-outlined text-title-md text-dark-primary" aria-hidden="true">api</span> API Supplier Resmi
-                </span>
-              </div>
+              ))}
             </div>
 
-            <div className="lg:col-span-6 flex justify-center w-full">
-              <div
-                className="relative w-full overflow-hidden rounded-md border border-navy-surface bg-dark-surface-container-lowest group"
-                onMouseEnter={() => setIsPaused(true)}
-                onMouseLeave={() => setIsPaused(false)}
-              >
-                <div
-                  className="flex transition-transform duration-500 ease-out"
-                  style={{ transform: `translateX(-${activeSlide * 100}%)` }}
-                >
-                  {heroSlides.map((slide) => (
-                    <div
-                      key={slide.id}
-                      onClick={() => navigate(slide.href)}
-                      className="relative w-full shrink-0 cursor-pointer"
-                    >
-                      <img
-                        src={slide.image}
-                        alt={slide.name}
-                        className="w-full h-72 sm:h-80 lg:h-96 object-cover"
-                      />
-                      <div className="absolute inset-x-0 bottom-0 bg-gradient-to-t from-black/85 via-black/40 to-transparent p-gutter-md pb-9">
-                        <p className="font-headline text-title-md text-white truncate">
-                          {slide.name}
-                        </p>
-                        <p className="font-body text-label-sm text-white/80">
-                          Klik untuk Top Up
-                        </p>
-                      </div>
-                    </div>
-                  ))}
-                </div>
+            <button
+              type="button"
+              aria-label="Slide sebelumnya"
+              onClick={() =>
+                setActiveSlide((prev) => (prev - 1 + heroSlides.length) % heroSlides.length)
+              }
+              className="absolute left-3 top-1/2 -translate-y-1/2 w-9 h-9 rounded-full bg-black/55 text-white hover:bg-electric flex items-center justify-center transition-colors"
+            >
+              <span className="material-symbols-outlined text-title-md" aria-hidden="true">
+                chevron_left
+              </span>
+            </button>
+            <button
+              type="button"
+              aria-label="Slide berikutnya"
+              onClick={() =>
+                setActiveSlide((prev) => (prev + 1) % heroSlides.length)
+              }
+              className="absolute right-3 top-1/2 -translate-y-1/2 w-9 h-9 rounded-full bg-black/55 text-white hover:bg-electric flex items-center justify-center transition-colors"
+            >
+              <span className="material-symbols-outlined text-title-md" aria-hidden="true">
+                chevron_right
+              </span>
+            </button>
 
-                {heroSlides.length > 1 && (
-                  <>
-                    <button
-                      type="button"
-                      aria-label="Game sebelumnya"
-                      onClick={() =>
-                        setActiveSlide((prev) => (prev - 1 + heroSlides.length) % heroSlides.length)
-                      }
-                      className="absolute left-2 top-1/2 -translate-y-1/2 w-8 h-8 rounded-full bg-black/55 text-white hover:bg-electric flex items-center justify-center transition-colors"
-                    >
-                      <span className="material-symbols-outlined text-title-md" aria-hidden="true">
-                        chevron_left
-                      </span>
-                    </button>
-                    <button
-                      type="button"
-                      aria-label="Game berikutnya"
-                      onClick={() =>
-                        setActiveSlide((prev) => (prev + 1) % heroSlides.length)
-                      }
-                      className="absolute right-2 top-1/2 -translate-y-1/2 w-8 h-8 rounded-full bg-black/55 text-white hover:bg-electric flex items-center justify-center transition-colors"
-                    >
-                      <span className="material-symbols-outlined text-title-md" aria-hidden="true">
-                        chevron_right
-                      </span>
-                    </button>
-
-                    <div className="absolute bottom-2.5 inset-x-0 flex items-center justify-center gap-1.5">
-                      {heroSlides.map((slide, idx) => (
-                        <button
-                          key={slide.id}
-                          type="button"
-                          aria-label={`Pilih ${slide.name}`}
-                          onClick={() => setActiveSlide(idx)}
-                          className={`h-2 rounded-full transition-all ${
-                            idx === activeSlide
-                              ? "w-5 bg-electric"
-                              : "w-2 bg-white/50 hover:bg-white/80"
-                          }`}
-                        />
-                      ))}
-                    </div>
-                  </>
-                )}
-              </div>
+            <div className="absolute bottom-3 inset-x-0 flex items-center justify-center gap-2">
+              {heroSlides.map((slide, idx) => (
+                <button
+                  key={slide.id}
+                  type="button"
+                  aria-label={`Pilih ${slide.name}`}
+                  onClick={() => setActiveSlide(idx)}
+                  className={`h-2.5 rounded-full transition-all ${
+                    idx === activeSlide
+                      ? "w-6 bg-electric"
+                      : "w-2.5 bg-white/60 hover:bg-white/90"
+                  }`}
+                />
+              ))}
             </div>
-          </section>
+          </div>
+
+          <div className="p-gutter-md rounded-md bg-navy border border-navy-surface flex flex-col sm:flex-row items-stretch sm:items-center gap-gutter-sm">
+            <div className="relative flex-1 flex items-center">
+              <span className="material-symbols-outlined text-title-md text-dark-on-surface-variant absolute left-3 pointer-events-none">search</span>
+              <input
+                type="text"
+                placeholder="Cari nama game (Mobile Legends, Free Fire, PUBG Mobile)"
+                value={searchQuery}
+                onChange={(e) => setSearchQuery(e.target.value)}
+                className="w-full pl-10 pr-3 py-2.5 rounded bg-dark-surface-container-low border border-dark-outline-variant text-dark-on-surface font-mono text-mono-md placeholder:text-dark-outline focus:border-electric focus:ring-1 focus:ring-electric"
+              />
+            </div>
+            <Button variant="primary" className="shrink-0 px-gutter-lg" onClick={() => navigate("/katalog")}>
+              Lihat Semua Katalog
+            </Button>
+          </div>
         </section>
 
         {/* Katalog Game */}
