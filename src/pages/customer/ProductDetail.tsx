@@ -308,10 +308,13 @@ export default function ProductDetail() {
     return Array.from(counts.entries()).map(([name, count]) => ({ name, count }))
   })()
 
-  const filteredProducts =
+  const filteredProducts = (
     typeFilter === "ALL"
       ? gameProducts
       : gameProducts.filter((p) => p.type.trim() === typeFilter)
+  )
+    .slice()
+    .sort((a, b) => a.price - b.price)
 
   const [selected, setSelected] = useState<SupplierProduct | null>(null)
   const [userIdGame, setUserIdGame] = useState("")
