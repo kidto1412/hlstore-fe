@@ -391,35 +391,41 @@ export default function ProductDetail() {
       </div>
 
       <main className="flex-1 pb-24 lg:pb-12">
-        {/* Game Hero Banner (Ourastore-style) */}
-        <section className="relative overflow-hidden border-b border-navy-surface bg-navy">
-          <div
-            className="absolute inset-0 bg-cover bg-center opacity-20 blur-sm scale-105"
-            style={{ backgroundImage: `url(${heroImage})` }}
-            aria-hidden="true"
-          />
-          <div className="absolute inset-0 bg-gradient-to-t from-dark-surface via-navy/85 to-navy/60" aria-hidden="true" />
+        {/* Game Cover / Sampul + Header (Ourastore-style) */}
+        <section className="border-b border-navy-surface bg-navy">
+          {/* Top Wide Cover Banner */}
+          <div className="relative w-full h-40 sm:h-56 lg:h-64 overflow-hidden bg-dark-surface-container-lowest">
+            <img
+              src={heroImage}
+              alt={`Sampul ${gameFilter || "Game"}`}
+              className="w-full h-full object-cover object-center"
+            />
+            <div
+              className="absolute inset-0 bg-gradient-to-t from-navy via-navy/35 to-transparent"
+              aria-hidden="true"
+            />
+          </div>
 
-          <div className="relative max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-5 sm:py-8">
-            <nav className="hidden lg:flex items-center gap-2 mb-5 text-label-md">
-              <Link to="/" className="text-on-navy-muted hover:text-on-navy transition-colors">
+          <div className="relative max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 pb-5 sm:pb-6 -mt-12 sm:-mt-16">
+            <nav className="hidden lg:flex items-center gap-2 mb-3 text-label-md">
+              <Link to="/" className="text-white/80 hover:text-white transition-colors drop-shadow">
                 Beranda
               </Link>
-              <span className="text-on-navy-muted">/</span>
-              <Link to="/katalog" className="text-on-navy-muted hover:text-on-navy transition-colors">
+              <span className="text-white/60">/</span>
+              <Link to="/katalog" className="text-white/80 hover:text-white transition-colors drop-shadow">
                 Katalog
               </Link>
-              <span className="text-on-navy-muted">/</span>
-              <span className="text-on-navy font-semibold">{gameFilter || "Pilih Produk"}</span>
+              <span className="text-white/60">/</span>
+              <span className="text-white font-semibold drop-shadow">{gameFilter || "Pilih Produk"}</span>
             </nav>
 
-            <div className="flex items-center gap-4 sm:gap-6">
+            <div className="flex items-end gap-4 sm:gap-6">
               <img
                 src={heroImage}
                 alt={gameFilter || "Game"}
-                className="w-20 h-24 sm:w-28 sm:h-32 rounded-xl object-cover border-2 border-electric/60 shadow-xl shrink-0"
+                className="w-20 h-24 sm:w-28 sm:h-32 rounded-xl object-cover border-2 border-electric shadow-2xl shrink-0 bg-dark-surface"
               />
-              <div className="flex flex-col gap-2 min-w-0">
+              <div className="flex flex-col gap-1.5 min-w-0 pt-2">
                 <div className="flex flex-wrap items-center gap-2">
                   <Badge variant="success">Proses Otomatis 24 Jam</Badge>
                   {user?.role === "RESELLER" && (
