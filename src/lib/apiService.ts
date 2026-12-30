@@ -199,6 +199,37 @@ export function ownerProfitReport() {
   return api.get<ApiResponse<any>>('/owner/profit-report')
 }
 
+export function ownerListAdmins() {
+  return api.get<ApiResponse<any[]>>('/owner/admins')
+}
+
+export function ownerCreateAdmin(body: {
+  name: string
+  email: string
+  phone?: string
+  password: string
+  role?: string
+}) {
+  return api.post<ApiResponse<any>>('/owner/admins', body)
+}
+
+export function ownerUpdateAdmin(
+  userId: string,
+  body: {
+    name?: string
+    email?: string
+    phone?: string
+    role?: string
+    isActive?: boolean
+  },
+) {
+  return api.patch<ApiResponse<any>>(`/owner/admins/${userId}`, body)
+}
+
+export function ownerResetAdminPassword(userId: string, password: string) {
+  return api.post<ApiResponse<any>>(`/owner/admins/${userId}/reset-password`, { password })
+}
+
 export function manageAdmin(userId: string, body: { action: string }) {
   return api.post<ApiResponse<any>>(`/owner/admins/${userId}`, body)
 }
