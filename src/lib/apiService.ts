@@ -286,6 +286,13 @@ export function adminListCustomers() {
   return api.get<ApiResponse<User[]>>('/admin/customers')
 }
 
+export function adminUpdateCustomer(
+  id: string,
+  body: { name?: string; phone?: string; isActive?: boolean },
+) {
+  return api.patch<ApiResponse<User>>(`/admin/customers/${id}`, body)
+}
+
 export function adminHandleComplaint(
   id: string,
   body: { message: string; adminId: string },
