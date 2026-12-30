@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react"
+import { useEffect, useRef, useState } from "react"
 import { Link, useSearchParams, useNavigate } from "react-router-dom"
 import { Button } from "@/components/ui/button"
 import { useAuthStore } from "@/store"
@@ -113,8 +113,22 @@ export default function Checkout() {
     expiresAt?: string
   } | null>(null)
 
+  const idempotencyKeyRef = useRef<string>(
+    typeof crypto !== "undefined" && crypto.randomUUID
+      ? crypto.randomUUID()
+      : `idem-${Date.now()}-${Math.random().toString(36).slice(2)}`,
+  )
+
+  useEffect(() => {
+    idempotencyKeyRef.current =
+      typeof crypto !== "undefined" && crypto.randomUUID
+        ? crypto.randomUUID()
+        : `idem-${Date.now()}-${Math.random().toString(36).slice(2)}`
+  }, [productCode, userIdGame, serverId, paymentMethod])
+
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault()
+    if (submitting) return
     setError("")
     if (!productCode || !userIdGame) {
       setError("Data pesanan tidak lengkap")
@@ -131,6 +145,7 @@ export default function Checkout() {
         userGameId: userIdGame,
         userServerId: serverId || undefined,
         paymentMethod,
+        idempotencyKey: idempotencyKeyRef.current,
         ...(user
           ? {}
           : {
