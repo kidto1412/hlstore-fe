@@ -3,6 +3,7 @@ import { TableHeader, TableBody, TableRow, TableHead, TableCell } from "@/compon
 import { Badge } from "@/components/ui/badge"
 import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
+import { Pagination } from "@/components/ui/Pagination"
 import { formatRupiah } from "@/lib/utils"
 import {
   ownerListResellers,
@@ -11,10 +12,14 @@ import {
   listUsers,
   manageAdmin,
   listFintarPaymentMethods,
+  extractPaginated,
+  type PaginationMeta,
 } from "@/lib/apiService"
 
 export default function OwnerResellerMgmt() {
   const [resellers, setResellers] = useState<any[]>([])
+  const [resellerPage, setResellerPage] = useState(1)
+  const [resellerPagination, setResellerPagination] = useState<PaginationMeta>({ page: 1, limit: 15, total: 0, totalPages: 1 })
   const [admins, setAdmins] = useState<any[]>([])
   const [candidates, setCandidates] = useState<any[]>([])
   const [paymentMethods, setPaymentMethods] = useState<any[]>([])
@@ -36,20 +41,25 @@ export default function OwnerResellerMgmt() {
   const [editRole, setEditRole] = useState("RESELLER")
   const [editActive, setEditActive] = useState(true)
 
-  const fetchData = () => {
+  const fetchData = (targetPage = resellerPage) => {
     setLoading(true)
     Promise.all([
-      ownerListResellers().catch(() => ({ data: { data: [] } })),
+      ownerListResellers({
+        page: targetPage,
+        limit: 15,
+        search: searchQuery.trim() || undefined,
+      }).catch(() => ({ data: { data: [] } })),
       listUsers().catch(() => ({ data: { data: [] } })),
       listFintarPaymentMethods().catch(() => ({ data: { data: [] } })),
     ])
       .then(([resRes, usersRes, payRes]) => {
-        const resList = Array.isArray(resRes.data?.data) ? resRes.data.data : []
+        const { items: resList, pagination: resMeta } = extractPaginated<any>(resRes.data?.data)
         const userList = Array.isArray(usersRes.data?.data) ? usersRes.data.data : []
         const payRaw: any = payRes.data?.data
         const payList = Array.isArray(payRaw?.data) ? payRaw.data : Array.isArray(payRaw) ? payRaw : []
 
         setResellers(resList)
+        setResellerPagination(resMeta)
         setAdmins(userList.filter((u: any) => u.role === "ADMIN"))
         setCandidates(userList.filter((u: any) => u.role === "CUSTOMER"))
         setPaymentMethods(payList)
@@ -58,8 +68,8 @@ export default function OwnerResellerMgmt() {
   }
 
   useEffect(() => {
-    fetchData()
-  }, [])
+    fetchData(resellerPage)
+  }, [resellerPage, searchQuery])
 
   const handleApproveReject = async (reseller: any, action: "approve" | "reject") => {
     setSaving(true)
@@ -175,7 +185,7 @@ export default function OwnerResellerMgmt() {
             Approve/tolak pendaftaran reseller, edit level/status, dan sesuaikan saldo deposit reseller.
           </p>
         </div>
-        <Button type="button" variant="secondary" size="sm" onClick={fetchData}>
+        <Button type="button" variant="secondary" size="sm" onClick={() => fetchData(resellerPage)}>
           Muat Ulang
         </Button>
       </header>
@@ -314,6 +324,7 @@ export default function OwnerResellerMgmt() {
               </TableBody>
             </table>
           </div>
+          <Pagination pagination={resellerPagination} onPageChange={(p) => setResellerPage(p)} className="mt-2" />
         </section>
 
         {/* Akun Admin */}

@@ -13,6 +13,8 @@ import Register from "@/pages/customer/Register"
 import Profile from "@/pages/customer/Profile"
 import History from "@/pages/customer/History"
 import Help from "@/pages/customer/Help"
+import NewsList from "@/pages/customer/NewsList"
+import NewsDetail from "@/pages/customer/NewsDetail"
 
 // Owner pages
 import OwnerDashboard from "@/pages/owner/Dashboard"
@@ -35,6 +37,7 @@ import AdminCustomerData from "@/pages/admin/CustomerData"
 import AdminComplaints from "@/pages/admin/Complaints"
 import AdminLimitedReports from "@/pages/admin/LimitedReports"
 import AdminFailed from "@/pages/admin/FailedTransactions"
+import AdminNewsManagement from "@/pages/admin/NewsManagement"
 
 // Reseller pages
 import ResellerRegister from "@/pages/reseller/Register"
@@ -83,6 +86,8 @@ export default function App() {
           <Route path="/produk" element={<ProductDetail />} />
           <Route path="/checkout" element={<Checkout />} />
           <Route path="/bantuan" element={<Help />} />
+          <Route path="/berita" element={<NewsList />} />
+          <Route path="/berita/:slug" element={<NewsDetail />} />
           <Route path="/history" element={<History />} />
           <Route path="/cek-transaksi" element={<History />} />
 
@@ -112,6 +117,7 @@ export default function App() {
                       <Route path="admin" element={<OwnerAdminMgmt />} />
                       <Route path="reseller" element={<OwnerResellerMgmt />} />
                       <Route path="pembayaran" element={<OwnerPaymentMethods />} />
+                      <Route path="berita" element={<AdminNewsManagement />} />
                     </Routes>
                   </main>
                 </div>
@@ -135,6 +141,7 @@ export default function App() {
                       <Route path="keluhan" element={<AdminComplaints />} />
                       <Route path="laporan" element={<AdminLimitedReports />} />
                       <Route path="gagal" element={<AdminFailed />} />
+                      <Route path="berita" element={<AdminNewsManagement />} />
                     </Routes>
                   </main>
                 </div>

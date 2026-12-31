@@ -1,10 +1,10 @@
 import { useState, useEffect } from "react"
-import { useNavigate } from "react-router-dom"
+import { Link, useNavigate } from "react-router-dom"
 import { Button } from "@/components/ui/button"
 import { CardInteractive } from "@/components/ui/card"
 import { Badge } from "@/components/ui/badge"
 import { MobileHeader, BottomNav } from "@/components/mobile/Shell"
-import { listGames } from "@/lib/apiService"
+import { listGames, listPublicNews, type NewsArticle } from "@/lib/apiService"
 import type { Game } from "@/types"
 
 function getGameImage(name?: string): string {
@@ -23,6 +23,7 @@ function getGameImage(name?: string): string {
 export default function Landing() {
   const navigate = useNavigate()
   const [games, setGames] = useState<Game[]>([])
+  const [newsList, setNewsList] = useState<NewsArticle[]>([])
   const [searchQuery, setSearchQuery] = useState("")
   const [loading, setLoading] = useState(true)
   const [activeSlide, setActiveSlide] = useState(0)
@@ -50,12 +51,14 @@ export default function Landing() {
 
   useEffect(() => {
     setLoading(true)
-    listGames()
-      .then((res) => {
-        setGames(res.data.data || [])
-      })
-      .catch(() => setGames([]))
-      .finally(() => setLoading(false))
+    Promise.all([
+      listGames()
+        .then((res) => setGames(res.data.data || []))
+        .catch(() => setGames([])),
+      listPublicNews({ page: 1, limit: 3 })
+        .then((res) => setNewsList(res.data.data?.items || []))
+        .catch(() => setNewsList([])),
+    ]).finally(() => setLoading(false))
   }, [])
 
   if (loading) {
@@ -271,6 +274,70 @@ export default function Landing() {
               </Button>
             </aside>
           </section>
+        </section>
+
+        {/* Berita & Promo Terbaru */}
+        <section className="px-gutter-lg py-gutter-lg">
+          <div className="flex items-center justify-between gap-4 mb-4">
+            <div>
+              <h2 className="font-headline text-headline-sm sm:text-headline-md text-dark-on-surface">
+                Berita &amp; Promo Terbaru
+              </h2>
+              <p className="font-body text-body-sm text-dark-on-surface-variant">
+                Informasi promo diamond, update game, dan pengumuman resmi HLSTORE.
+              </p>
+            </div>
+            <Link
+              to="/berita"
+              className="text-xs sm:text-sm font-semibold text-electric hover:underline shrink-0"
+            >
+              Lihat Semua →
+            </Link>
+          </div>
+
+          {newsList.length === 0 ? (
+            <div className="p-6 rounded-xl border border-dark-outline-variant bg-dark-surface-container-low text-center text-sm text-dark-on-surface-variant">
+              Belum ada berita atau promo terbaru saat ini.
+            </div>
+          ) : (
+            <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
+              {newsList.map((item) => (
+                <Link
+                  key={item.id}
+                  to={`/berita/${item.slug}`}
+                  className="group rounded-xl border border-dark-outline-variant bg-dark-surface-container-low hover:border-electric transition-all overflow-hidden flex flex-col"
+                >
+                  <div className="aspect-[16/9] w-full bg-dark-surface-container overflow-hidden">
+                    <img
+                      src={item.coverImage || "/images/SLIDER1.jpeg"}
+                      alt={item.title}
+                      className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-300"
+                    />
+                  </div>
+                  <div className="p-4 flex flex-col flex-1 gap-1.5">
+                    <div className="flex items-center justify-between gap-2">
+                      <Badge variant="default">{item.category}</Badge>
+                      <span className="text-[11px] text-dark-on-surface-variant">
+                        {new Date(item.publishedAt || item.createdAt).toLocaleDateString("id-ID", {
+                          day: "2-digit",
+                          month: "short",
+                          year: "numeric",
+                        })}
+                      </span>
+                    </div>
+                    <h3 className="font-headline text-title-sm sm:text-title-md text-dark-on-surface group-hover:text-electric transition-colors line-clamp-2">
+                      {item.title}
+                    </h3>
+                    {item.excerpt && (
+                      <p className="font-body text-xs sm:text-body-sm text-dark-on-surface-variant line-clamp-2">
+                        {item.excerpt}
+                      </p>
+                    )}
+                  </div>
+                </Link>
+              ))}
+            </div>
+          )}
         </section>
       </main>
 

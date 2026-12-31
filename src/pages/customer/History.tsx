@@ -2,8 +2,15 @@ import { useState, useEffect } from "react"
 import { TableHeader, TableBody, TableRow, TableHead, TableCell } from "@/components/ui/table"
 import { Badge } from "@/components/ui/badge"
 import { Button } from "@/components/ui/button"
+import { Pagination } from "@/components/ui/Pagination"
 import { formatRupiah } from "@/lib/utils"
-import { listTransactions, trackTransaction, syncFintarPayment } from "@/lib/apiService"
+import {
+  listTransactions,
+  trackTransaction,
+  syncFintarPayment,
+  extractPaginated,
+  type PaginationMeta,
+} from "@/lib/apiService"
 import { useAuthStore } from "@/store"
 import type { Transaction } from "@/types"
 import { MobileHeader, BottomNav } from "@/components/mobile/Shell"
@@ -26,6 +33,8 @@ function getPaymentBadge(paymentStatus?: string): { label: string; variant: "suc
 export default function History() {
   const { user } = useAuthStore()
   const [transactions, setTransactions] = useState<any[]>([])
+  const [page, setPage] = useState(1)
+  const [pagination, setPagination] = useState<PaginationMeta>({ page: 1, limit: 15, total: 0, totalPages: 1 })
   const [loading, setLoading] = useState(true)
   const [filter, setFilter] = useState("Semua")
   const [startDate, setStartDate] = useState("")
@@ -37,13 +46,19 @@ export default function History() {
   const [tracking, setTracking] = useState(false)
   const [syncingPayment, setSyncingPayment] = useState(false)
 
-  const loadOrders = async () => {
+  const loadOrders = async (targetPage = page) => {
     setLoading(true)
     try {
       if (user) {
-        const res = await listTransactions({ userId: user.id })
-        const list = res.data.data || []
+        const res = await listTransactions({
+          userId: user.id,
+          page: targetPage,
+          limit: 15,
+          status: filter !== "Semua" ? filter : undefined,
+        })
+        const { items: list, pagination: meta } = extractPaginated<any>(res.data.data)
         setTransactions(list)
+        setPagination(meta)
         if (list.length > 0) setTrackedTx((prev: any) => prev ?? list[0])
       } else {
         const saved: string[] = JSON.parse(localStorage.getItem("hlstore_guest_orders") || "[]")
@@ -71,8 +86,8 @@ export default function History() {
 
   useEffect(() => {
     setTrackedTx(null)
-    loadOrders()
-  }, [user?.id])
+    loadOrders(page)
+  }, [user?.id, page, filter])
 
   const activeOrderForPolling = trackedTx || transactions[0] || null
   useEffect(() => {
@@ -467,6 +482,8 @@ export default function History() {
                 </TableBody>
               </table>
             </div>
+
+            <Pagination pagination={pagination} onPageChange={(p) => setPage(p)} />
 
             {filtered.length === 0 && (
               <div className="text-center py-gutter-xl">

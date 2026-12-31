@@ -3,10 +3,18 @@ import { TableHeader, TableBody, TableRow, TableHead, TableCell } from "@/compon
 import { Badge } from "@/components/ui/badge"
 import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
-import { listAdminCustomers, adminUpdateCustomer } from "@/lib/apiService"
+import { Pagination } from "@/components/ui/Pagination"
+import {
+  listAdminCustomers,
+  adminUpdateCustomer,
+  extractPaginated,
+  type PaginationMeta,
+} from "@/lib/apiService"
 
 export default function AdminCustomerData() {
   const [customers, setCustomers] = useState<any[]>([])
+  const [page, setPage] = useState(1)
+  const [pagination, setPagination] = useState<PaginationMeta>({ page: 1, limit: 20, total: 0, totalPages: 1 })
   const [loading, setLoading] = useState(true)
   const [searchQuery, setSearchQuery] = useState("")
   const [statusFilter, setStatusFilter] = useState<"ALL" | "ACTIVE" | "INACTIVE">("ALL")
@@ -15,17 +23,26 @@ export default function AdminCustomerData() {
   const [saving, setSaving] = useState(false)
   const [feedback, setFeedback] = useState("")
 
-  const fetchCustomers = () => {
+  const fetchCustomers = (targetPage = page) => {
     setLoading(true)
-    listAdminCustomers()
-      .then((res) => setCustomers(Array.isArray(res.data?.data) ? res.data.data : []))
+    listAdminCustomers({
+      page: targetPage,
+      limit: 20,
+      search: searchQuery.trim() || undefined,
+      isActive: statusFilter === "ACTIVE" ? "true" : statusFilter === "INACTIVE" ? "false" : undefined,
+    })
+      .then((res) => {
+        const { items, pagination: meta } = extractPaginated<any>(res.data?.data)
+        setCustomers(items)
+        setPagination(meta)
+      })
       .catch(() => setCustomers([]))
       .finally(() => setLoading(false))
   }
 
   useEffect(() => {
-    fetchCustomers()
-  }, [])
+    fetchCustomers(page)
+  }, [page, searchQuery, statusFilter])
 
   const openEdit = (c: any) => {
     setEditingCustomer(c)
@@ -73,7 +90,7 @@ export default function AdminCustomerData() {
             Cari, lihat, dan edit data dasar pelanggan sesuai izin (akun Owner/Admin terlindungi).
           </p>
         </div>
-        <Button type="button" variant="secondary" size="sm" onClick={fetchCustomers}>
+        <Button type="button" variant="secondary" size="sm" onClick={() => fetchCustomers(page)}>
           Muat Ulang
         </Button>
       </header>
@@ -149,6 +166,9 @@ export default function AdminCustomerData() {
               )}
             </TableBody>
           </table>
+        </div>
+        <div className="p-4">
+          <Pagination pagination={pagination} onPageChange={(p) => setPage(p)} />
         </div>
       </section>
 

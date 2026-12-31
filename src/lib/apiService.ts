@@ -68,8 +68,14 @@ export function deleteGame(id: string) {
 /* Products                                                           */
 /* ------------------------------------------------------------------ */
 
-export function listProducts(params?: { gameId?: string; isActive?: boolean }) {
-  return api.get<ApiResponse<Product[]>>('/products', { params })
+export function listProducts(params?: {
+  gameId?: string
+  isActive?: boolean
+  page?: number
+  limit?: number
+  search?: string
+}) {
+  return api.get<ApiResponse<Product[] | PaginatedResponse<Product>>>('/products', { params })
 }
 
 export function getProduct(id: string) {
@@ -96,8 +102,16 @@ export function createTransaction(dto: CreateTransactionDto) {
   return api.post<ApiResponse<Transaction>>('/transactions', dto)
 }
 
-export function listTransactions(params?: { userId?: string; role?: string }) {
-  return api.get<ApiResponse<Transaction[]>>('/transactions', { params })
+export function listTransactions(params?: {
+  userId?: string
+  role?: string
+  page?: number
+  limit?: number
+  search?: string
+  status?: string
+  gameId?: string
+}) {
+  return api.get<ApiResponse<Transaction[] | PaginatedResponse<Transaction>>>('/transactions', { params })
 }
 
 export function getTransaction(id: string) {
@@ -234,8 +248,13 @@ export function manageAdmin(userId: string, body: { action: string }) {
   return api.post<ApiResponse<any>>(`/owner/admins/${userId}`, body)
 }
 
-export function ownerListResellers() {
-  return api.get<ApiResponse<any[]>>('/owner/resellers')
+export function ownerListResellers(params?: {
+  page?: number
+  limit?: number
+  search?: string
+  isActive?: string
+}) {
+  return api.get<ApiResponse<any[] | PaginatedResponse<any>>>('/owner/resellers', { params })
 }
 
 export function ownerUpdateResellerStatus(
@@ -264,8 +283,14 @@ export function listPaymentMethods() {
 /* Admins                                                             */
 /* ------------------------------------------------------------------ */
 
-export function adminListTransactions() {
-  return api.get<ApiResponse<Transaction[]>>('/admin/transactions')
+export function adminListTransactions(params?: {
+  page?: number
+  limit?: number
+  search?: string
+  status?: string
+  gameId?: string
+}) {
+  return api.get<ApiResponse<Transaction[] | PaginatedResponse<Transaction>>>('/admin/transactions', { params })
 }
 
 export function adminGetTransaction(id: string) {
@@ -282,8 +307,13 @@ export function adminUpdateTransactionStatus(
   )
 }
 
-export function adminListCustomers() {
-  return api.get<ApiResponse<User[]>>('/admin/customers')
+export function adminListCustomers(params?: {
+  page?: number
+  limit?: number
+  search?: string
+  isActive?: string
+}) {
+  return api.get<ApiResponse<User[] | PaginatedResponse<User>>>('/admin/customers', { params })
 }
 
 export function adminUpdateCustomer(
@@ -480,8 +510,14 @@ export function saveGameMargins(margins: Array<Pick<GameMarginRule, 'gameId' | '
 /* Complaints / Bantuan                                               */
 /* ------------------------------------------------------------------ */
 
-export function listAdminTransactions() {
-  return api.get<ApiResponse<any[]>>('/admin/transactions')
+export function listAdminTransactions(params?: {
+  page?: number
+  limit?: number
+  search?: string
+  status?: string
+  gameId?: string
+}) {
+  return api.get<ApiResponse<any[] | PaginatedResponse<any>>>('/admin/transactions', { params })
 }
 
 export function updateAdminTransactionStatus(
@@ -491,8 +527,13 @@ export function updateAdminTransactionStatus(
   return api.patch<ApiResponse<any>>(`/admin/transactions/${id}/status`, body)
 }
 
-export function listAdminCustomers() {
-  return api.get<ApiResponse<any[]>>('/admin/customers')
+export function listAdminCustomers(params?: {
+  page?: number
+  limit?: number
+  search?: string
+  isActive?: string
+}) {
+  return api.get<ApiResponse<any[] | PaginatedResponse<any>>>('/admin/customers', { params })
 }
 
 export function submitComplaint(dto: {
@@ -503,8 +544,8 @@ export function submitComplaint(dto: {
   return api.post<ApiResponse<any>>('/admin/complaints', dto);
 }
 
-export function listComplaints() {
-  return api.get<ApiResponse<any[]>>('/admin/complaints');
+export function listComplaints(params?: { page?: number; limit?: number }) {
+  return api.get<ApiResponse<any[] | PaginatedResponse<any>>>('/admin/complaints', { params });
 }
 
 export function replyComplaint(
@@ -532,4 +573,116 @@ export function getPaymentConfigs() {
 
 export function savePaymentConfigs(configs: PaymentChannelConfig[]) {
   return api.post<ApiResponse<PaymentChannelConfig[]>>('/owner/payment-configs', { configs });
+}
+
+/* ------------------------------------------------------------------ */
+/* Pagination & News / Berita                                         */
+/* ------------------------------------------------------------------ */
+
+export interface PaginationMeta {
+  page: number;
+  limit: number;
+  total: number;
+  totalPages: number;
+}
+
+export interface PaginatedResponse<T> {
+  items: T[];
+  pagination: PaginationMeta;
+}
+
+export function extractPaginated<T>(payload: T[] | PaginatedResponse<T> | undefined | null): PaginatedResponse<T> {
+  if (!payload) {
+    return { items: [], pagination: { page: 1, limit: 20, total: 0, totalPages: 1 } };
+  }
+  if (Array.isArray(payload)) {
+    return {
+      items: payload,
+      pagination: { page: 1, limit: payload.length || 20, total: payload.length, totalPages: 1 },
+    };
+  }
+  return {
+    items: Array.isArray(payload.items) ? payload.items : [],
+    pagination: payload.pagination || { page: 1, limit: 20, total: 0, totalPages: 1 },
+  };
+}
+
+export type NewsStatus = 'DRAFT' | 'PUBLISHED' | 'ARCHIVED';
+
+export interface NewsArticle {
+  id: string;
+  title: string;
+  slug: string;
+  excerpt: string | null;
+  content: string;
+  coverImage: string | null;
+  category: string;
+  status: NewsStatus;
+  isFeatured: boolean;
+  authorId: string | null;
+  author?: { id: string; name: string; email?: string } | null;
+  publishedAt: string | null;
+  createdAt: string;
+  updatedAt: string;
+}
+
+export function listPublicNews(params?: {
+  page?: number;
+  limit?: number;
+  search?: string;
+  category?: string;
+  featured?: boolean;
+}) {
+  return api.get<ApiResponse<PaginatedResponse<NewsArticle>>>('/news', { params });
+}
+
+export function getPublicNews(slugOrId: string) {
+  return api.get<ApiResponse<NewsArticle>>(`/news/${encodeURIComponent(slugOrId)}`);
+}
+
+export function adminListNews(params?: {
+  page?: number;
+  limit?: number;
+  search?: string;
+  category?: string;
+  status?: string;
+}) {
+  return api.get<ApiResponse<PaginatedResponse<NewsArticle>>>('/admin/news', { params });
+}
+
+export function adminGetNews(id: string) {
+  return api.get<ApiResponse<NewsArticle>>(`/admin/news/${id}`);
+}
+
+export function adminCreateNews(dto: {
+  title: string;
+  slug?: string;
+  excerpt?: string | null;
+  content: string;
+  coverImage?: string | null;
+  category?: string;
+  status?: NewsStatus;
+  isFeatured?: boolean;
+}) {
+  return api.post<ApiResponse<NewsArticle>>('/admin/news', dto);
+}
+
+export function adminUpdateNews(
+  id: string,
+  dto: Partial<{
+    title: string;
+    slug?: string;
+    excerpt?: string | null;
+    content: string;
+    coverImage?: string | null;
+    category?: string;
+    status?: NewsStatus;
+    isFeatured?: boolean;
+  }>,
+) {
+  return api.patch<ApiResponse<NewsArticle>>(`/admin/news/${id}`, dto);
+}
+
+export function adminDeleteNews(id: string) {
+  return api.delete<ApiResponse<{ deleted: boolean; id: string }>>(`/admin/news/${id}`);
 }

@@ -2,7 +2,13 @@ import { useEffect, useState } from "react"
 import { TableHeader, TableBody, TableRow, TableHead, TableCell } from "@/components/ui/table"
 import { Badge } from "@/components/ui/badge"
 import { Button } from "@/components/ui/button"
-import { listAdminTransactions, updateAdminTransactionStatus } from "@/lib/apiService"
+import { Pagination } from "@/components/ui/Pagination"
+import {
+  listAdminTransactions,
+  updateAdminTransactionStatus,
+  extractPaginated,
+  type PaginationMeta,
+} from "@/lib/apiService"
 import { useAuthStore } from "@/store"
 import { formatRupiah } from "@/lib/utils"
 
@@ -24,6 +30,8 @@ function getStatusVariant(status: string): "success" | "error" | "warning" {
 export default function AdminTransactions() {
   const { user } = useAuthStore()
   const [txs, setTxs] = useState<any[]>([])
+  const [page, setPage] = useState(1)
+  const [pagination, setPagination] = useState<PaginationMeta>({ page: 1, limit: 20, total: 0, totalPages: 1 })
   const [loading, setLoading] = useState(true)
   const [searchQuery, setSearchQuery] = useState("")
   const [statusFilter, setStatusFilter] = useState("ALL")
@@ -33,14 +41,20 @@ export default function AdminTransactions() {
   const [selectedTx, setSelectedTx] = useState<any | null>(null)
   const [feedback, setFeedback] = useState("")
 
-  const fetchTxs = () => {
+  const fetchTxs = (targetPage = page) => {
     setLoading(true)
-    listAdminTransactions()
+    listAdminTransactions({
+      page: targetPage,
+      limit: 20,
+      search: searchQuery.trim() || undefined,
+      status: statusFilter !== "ALL" ? statusFilter : undefined,
+    })
       .then((res) => {
-        const list = Array.isArray(res.data?.data) ? res.data.data : []
-        setTxs(list)
+        const { items, pagination: meta } = extractPaginated<any>(res.data?.data)
+        setTxs(items)
+        setPagination(meta)
         if (selectedTx) {
-          const updated = list.find((item: any) => item.id === selectedTx.id)
+          const updated = items.find((item: any) => item.id === selectedTx.id)
           if (updated) setSelectedTx(updated)
         }
       })
@@ -49,8 +63,8 @@ export default function AdminTransactions() {
   }
 
   useEffect(() => {
-    fetchTxs()
-  }, [])
+    fetchTxs(page)
+  }, [page, searchQuery, statusFilter])
 
   const handleStatusChange = async (id: string, status: string) => {
     if (!user?.id) return
@@ -104,7 +118,7 @@ export default function AdminTransactions() {
             Cari, filter, lihat detail pesanan, dan perbarui status transaksi pelanggan.
           </p>
         </div>
-        <Button type="button" variant="secondary" size="sm" onClick={fetchTxs}>
+        <Button type="button" variant="secondary" size="sm" onClick={() => fetchTxs(page)}>
           Muat Ulang
         </Button>
       </header>
@@ -267,6 +281,9 @@ export default function AdminTransactions() {
               )}
             </TableBody>
           </table>
+        </div>
+        <div className="p-4">
+          <Pagination pagination={pagination} onPageChange={(p) => setPage(p)} />
         </div>
       </section>
 

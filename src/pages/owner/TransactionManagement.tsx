@@ -2,11 +2,14 @@ import { useState, useEffect } from "react"
 import { TableHeader, TableBody, TableRow, TableHead, TableCell } from "@/components/ui/table"
 import { Badge } from "@/components/ui/badge"
 import { Button } from "@/components/ui/button"
+import { Pagination } from "@/components/ui/Pagination"
 import {
   listTransactions,
   confirmAndProcessTransaction,
   syncSupplierTransactionStatus,
   updateTransactionStatus,
+  extractPaginated,
+  type PaginationMeta,
 } from "@/lib/apiService"
 import { formatRupiah } from "@/lib/utils"
 
@@ -27,6 +30,8 @@ function getStatusVariant(status: string): "success" | "error" | "warning" {
 
 export default function OwnerTransactionMgmt() {
   const [txs, setTxs] = useState<any[]>([])
+  const [page, setPage] = useState(1)
+  const [pagination, setPagination] = useState<PaginationMeta>({ page: 1, limit: 20, total: 0, totalPages: 1 })
   const [loading, setLoading] = useState(true)
   const [retryingId, setRetryingId] = useState<string | null>(null)
   const [savingStatus, setSavingStatus] = useState(false)
@@ -43,14 +48,20 @@ export default function OwnerTransactionMgmt() {
   const [manualStatus, setManualStatus] = useState<string>("SUCCESS")
   const [manualNote, setManualNote] = useState<string>("")
 
-  const fetchTransactions = () => {
+  const fetchTransactions = (targetPage = page) => {
     setLoading(true)
-    listTransactions()
+    listTransactions({
+      page: targetPage,
+      limit: 20,
+      search: searchQuery.trim() || undefined,
+      status: statusFilter !== "ALL" ? statusFilter : undefined,
+    })
       .then((res) => {
-        const data = Array.isArray(res.data.data) ? res.data.data : []
-        setTxs(data)
+        const { items, pagination: meta } = extractPaginated<any>(res.data?.data)
+        setTxs(items)
+        setPagination(meta)
         if (selectedTx) {
-          const updated = data.find((item: any) => item.id === selectedTx.id)
+          const updated = items.find((item: any) => item.id === selectedTx.id)
           if (updated) setSelectedTx(updated)
         }
       })
@@ -59,8 +70,8 @@ export default function OwnerTransactionMgmt() {
   }
 
   useEffect(() => {
-    fetchTransactions()
-  }, [])
+    fetchTransactions(page)
+  }, [page, searchQuery, statusFilter])
 
   const openDetail = (tx: any) => {
     setSelectedTx(tx)
@@ -160,7 +171,7 @@ export default function OwnerTransactionMgmt() {
             Pantau seluruh transaksi, filter berdasarkan status/user/game, lihat detail order, dan lakukan aksi manual.
           </p>
         </div>
-        <Button type="button" variant="secondary" size="sm" onClick={fetchTransactions}>
+        <Button type="button" variant="secondary" size="sm" onClick={() => fetchTransactions(page)}>
           Muat Ulang
         </Button>
       </header>
@@ -327,6 +338,7 @@ export default function OwnerTransactionMgmt() {
             </table>
           </div>
         )}
+        <Pagination pagination={pagination} onPageChange={(p) => setPage(p)} className="mt-4" />
       </section>
 
       {/* Detail Order & Manual Action Modal */}

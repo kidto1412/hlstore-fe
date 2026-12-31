@@ -54,6 +54,13 @@ export function Navbar() {
             >
               Bantuan
             </a>
+            <a
+              href="#"
+              className="font-body text-label-lg text-on-navy-muted hover:text-on-navy transition-colors duration-state-change"
+              onClick={(e) => { e.preventDefault(); navigate("/berita") }}
+            >
+              Berita
+            </a>
           </nav>
         </div>
 
@@ -247,6 +254,7 @@ export function OwnerSidebar() {
           <SidebarItem to="/owner/laporan-keuangan" icon={<span className="material-symbols-outlined text-title-md" aria-hidden="true">account_balance</span>} label="Laporan Keuangan" />
           <SidebarItem to="/owner/reseller" icon={<span className="material-symbols-outlined text-title-md" aria-hidden="true">group</span>} label="Kelola Reseller & Admin" />
           <SidebarItem to="/owner/pembayaran" icon={<span className="material-symbols-outlined text-title-md" aria-hidden="true">payments</span>} label="Metode Pembayaran" />
+          <SidebarItem to="/owner/berita" icon={<span className="material-symbols-outlined text-title-md" aria-hidden="true">newspaper</span>} label="Manajemen Berita" />
         </nav>
       </div>
 
@@ -279,6 +287,7 @@ export function AdminSidebar() {
           <SidebarItem to="/admin/gagal" icon={<span className="material-symbols-outlined text-title-md" aria-hidden="true">error</span>} label="Transaksi Gagal" />
           <SidebarItem to="/admin/pelanggan" icon={<span className="material-symbols-outlined text-title-md" aria-hidden="true">group</span>} label="Data Pelanggan" />
           <SidebarItem to="/admin/laporan" icon={<span className="material-symbols-outlined text-title-md" aria-hidden="true">summarize</span>} label="Laporan Terbatas" />
+          <SidebarItem to="/admin/berita" icon={<span className="material-symbols-outlined text-title-md" aria-hidden="true">newspaper</span>} label="Manajemen Berita" />
         </nav>
 
         <div className="p-3 rounded-md bg-dark-surface-container-low border border-dark-outline-variant flex flex-col gap-1">
