@@ -398,6 +398,10 @@ export function tokovoucherMember() {
   return api.get<ApiResponse<any>>('/tokovoucher/member');
 }
 
+export function tokovoucherDeposit(dto: { nominal: number; kode: string }) {
+  return api.post<ApiResponse<any>>('/tokovoucher/deposit', dto);
+}
+
 export function tokovoucherProdukFull() {
   return api.get<ApiResponse<any>>('/tokovoucher/produk/full');
 }

@@ -94,13 +94,16 @@ export default function Login() {
                   onChange={(e) => setPassword(e.target.value)}
                   className="w-full px-3 py-2.5 pr-10 rounded bg-dark-surface-container-low border border-dark-outline-variant text-dark-on-surface font-body text-body-md placeholder:text-dark-outline focus:border-electric focus:ring-1 focus:ring-electric"
                 />
-                <span
-                  className="material-symbols-outlined text-title-md text-dark-on-surface-variant absolute right-3 pointer-events-none"
-                  aria-hidden="true"
+                <button
+                  type="button"
+                  aria-label={showPassword ? "Sembunyikan kata sandi" : "Tampilkan kata sandi"}
                   onClick={() => setShowPassword(!showPassword)}
+                  className="absolute right-3 flex items-center justify-center text-dark-on-surface-variant hover:text-dark-on-surface cursor-pointer"
                 >
-                  {showPassword ? "visibility_off" : "visibility"}
-                </span>
+                  <span className="material-symbols-outlined text-title-md" aria-hidden="true">
+                    {showPassword ? "visibility_off" : "visibility"}
+                  </span>
+                </button>
               </div>
             </div>
 
@@ -196,13 +199,16 @@ export default function Login() {
                         onChange={(e) => setPassword(e.target.value)}
                         className="w-full px-3 py-2 pr-10 rounded bg-dark-surface-container-low border border-dark-outline-variant text-dark-on-surface font-body text-body-md placeholder:text-dark-outline focus:border-electric focus:ring-1 focus:ring-electric"
                       />
-                      <span
-                        className="material-symbols-outlined text-title-md text-dark-on-surface-variant absolute right-3 pointer-events-none"
-                        aria-hidden="true"
+                      <button
+                        type="button"
+                        aria-label={showPassword ? "Sembunyikan kata sandi" : "Tampilkan kata sandi"}
                         onClick={() => setShowPassword(!showPassword)}
+                        className="absolute right-3 flex items-center justify-center text-dark-on-surface-variant hover:text-dark-on-surface cursor-pointer"
                       >
-                        {showPassword ? "visibility_off" : "visibility"}
-                      </span>
+                        <span className="material-symbols-outlined text-title-md" aria-hidden="true">
+                          {showPassword ? "visibility_off" : "visibility"}
+                        </span>
+                      </button>
                     </div>
                   </div>
 
