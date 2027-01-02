@@ -144,7 +144,7 @@ export function MobileLayout({ children, title, showAuthActions = false, back = 
   )
 }
 
-export function BottomNav() {
+export function BottomNav({ fixed = true }: { fixed?: boolean } = {}) {
   const location = useLocation()
   const active = (path: string) => location.pathname === path
 
@@ -156,7 +156,13 @@ export function BottomNav() {
   ]
 
   return (
-    <nav aria-label="Navigasi bawah" className="fixed bottom-0 left-0 right-0 z-50 bg-dark-surface-container-low border-t border-dark-outline-variant grid grid-cols-4 py-2 px-1 pt-2 shadow-lg">
+    <nav
+      aria-label="Navigasi bawah"
+      className={cn(
+        fixed ? "fixed bottom-0 left-0 right-0 z-50" : "w-full",
+        "bg-dark-surface-container-low border-t border-dark-outline-variant grid grid-cols-4 py-2 px-1 pt-2 shadow-lg",
+      )}
+    >
       {items.map((item) => (
         <Link
           key={item.label}

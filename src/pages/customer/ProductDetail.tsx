@@ -1,4 +1,4 @@
-import { useState, useEffect } from "react"
+import { useState, useEffect, useRef } from "react"
 import { Link, useSearchParams, useNavigate } from "react-router-dom"
 import { Info } from "lucide-react"
 import { Button } from "@/components/ui/button"
@@ -387,6 +387,7 @@ export default function ProductDetail() {
   const [serverId, setServerId] = useState("")
   const [latestPrice, setLatestPrice] = useState<number | null>(null)
   const [priceLoading, setPriceLoading] = useState(false)
+  const userIdInputRef = useRef<HTMLInputElement>(null)
 
   // Ambil harga terbaru produk berdasarkan kode dari Tokovoucher (/produk/code)
   useEffect(() => {
@@ -485,7 +486,7 @@ export default function ProductDetail() {
         <MobileHeader title={gameFilter || "Pilih Produk"} back />
       </div>
 
-      <main className="flex-1 pb-24 lg:pb-12">
+      <main className={cn("flex-1 lg:pb-12", selected ? "pb-40" : "pb-24")}>
         {/* Game Cover / Sampul + Header (Ourastore-style) */}
         <section className="border-b border-navy-surface bg-navy">
           {/* Top Full-Width Cover Banner (1344x420 ultra-wide, zero crop) */}
@@ -596,6 +597,7 @@ export default function ProductDetail() {
                     User ID Game *
                   </label>
                   <Input
+                    ref={userIdInputRef}
                     placeholder="Contoh: 147975279"
                     value={userIdGame}
                     onChange={(e) => setUserIdGame(e.target.value)}
@@ -811,9 +813,43 @@ export default function ProductDetail() {
         </div>
       </main>
 
-      {/* Mobile Bottom Nav */}
-      <div className="lg:hidden">
-        <BottomNav />
+      {/* Mobile Bottom Payment Bar + Bottom Nav */}
+      <div className="lg:hidden fixed bottom-0 left-0 right-0 z-50 flex flex-col">
+        {selected && (
+          <div className="bg-navy border-t border-electric/40 px-4 py-2.5 flex items-center justify-between gap-3 shadow-[0_-8px_24px_rgba(0,0,0,0.45)]">
+            <div className="min-w-0 flex-1">
+              <p className="font-body text-xs text-on-navy-muted truncate">
+                {selected.product_name}
+              </p>
+              <div className="flex items-baseline gap-2">
+                <span className="font-headline text-title-md text-dark-primary tabular-nums">
+                  {priceLoading ? "Mengecek..." : formatRupiah(total)}
+                </span>
+                {!userIdGame.trim() && (
+                  <span className="text-[11px] text-amber-400 truncate">
+                    • Isi User ID
+                  </span>
+                )}
+              </div>
+            </div>
+            <Button
+              type="button"
+              size="sm"
+              className="shrink-0 px-4 py-2.5 font-semibold"
+              onClick={() => {
+                if (!userIdGame.trim()) {
+                  userIdInputRef.current?.scrollIntoView({ behavior: "smooth", block: "center" })
+                  userIdInputRef.current?.focus()
+                  return
+                }
+                handleProceedCheckout()
+              }}
+            >
+              {!userIdGame.trim() ? "Isi User ID" : "Bayar Sekarang"}
+            </Button>
+          </div>
+        )}
+        <BottomNav fixed={false} />
       </div>
     </div>
   )
