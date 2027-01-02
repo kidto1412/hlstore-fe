@@ -7,4 +7,4 @@ Disallow: /profile
 Disallow: /checkout
 Disallow: /api/
 
-Sitemap: https://htlstore.biz.id/sitemap.xml
+Sitemap: https://hlstore.biz.id/sitemap.xml
