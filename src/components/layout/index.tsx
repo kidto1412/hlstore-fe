@@ -262,6 +262,7 @@ export function OwnerSidebar() {
           <SidebarItem to="/owner/transaksi" icon={<span className="material-symbols-outlined text-title-md" aria-hidden="true">receipt_long</span>} label="Semua Transaksi" />
           <SidebarItem to="/owner/harga" icon={<span className="material-symbols-outlined text-title-md" aria-hidden="true">inventory_2</span>} label="Produk & Margin" />
           <SidebarItem to="/owner/api" icon={<span className="material-symbols-outlined text-title-md" aria-hidden="true">api</span>} label="API & Saldo Supplier" />
+          <SidebarItem to="/owner/supplier-saldo" icon={<span className="material-symbols-outlined text-title-md" aria-hidden="true">account_balance_wallet</span>} label="Deposit Supplier" />
           <SidebarItem to="/owner/laporan-keuangan" icon={<span className="material-symbols-outlined text-title-md" aria-hidden="true">account_balance</span>} label="Laporan Keuangan" />
           <SidebarItem to="/owner/reseller" icon={<span className="material-symbols-outlined text-title-md" aria-hidden="true">group</span>} label="Kelola Reseller & Admin" />
           <SidebarItem to="/owner/pembayaran" icon={<span className="material-symbols-outlined text-title-md" aria-hidden="true">payments</span>} label="Metode Pembayaran" />
