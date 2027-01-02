@@ -1,0 +1,10 @@
+User-agent: *
+Allow: /
+Disallow: /owner/
+Disallow: /admin/
+Disallow: /reseller/
+Disallow: /profile
+Disallow: /checkout
+Disallow: /api/
+
+Sitemap: https://domain-anda.com/sitemap.xml

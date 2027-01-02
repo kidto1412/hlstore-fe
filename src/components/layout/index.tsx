@@ -8,6 +8,7 @@ import {
   DropdownMenuTrigger,
   DropdownMenuContent,
   DropdownMenuItem,
+  DropdownMenuLabel,
   DropdownMenuSeparator,
 } from "@/components/ui/dropdown-menu"
 
@@ -69,44 +70,54 @@ export function Navbar() {
             <div className="flex items-center gap-2 ml-4">
               <DropdownMenu>
                 <DropdownMenuTrigger asChild>
-                  <button className="inline-flex items-center justify-center gap-gutter-sm px-gutter-md py-2 rounded bg-navy-surface text-on-navy border border-navy-surface font-body hover:bg-electric hover:text-on-electric transition-colors duration-state-change ease-state-change focus:outline-none focus:ring-2 focus:ring-electric focus:ring-offset-2">
+                  <button className="inline-flex items-center justify-center gap-gutter-sm px-gutter-md py-2 rounded bg-navy-surface text-on-navy border border-navy-surface font-body hover:bg-electric hover:text-on-electric transition-colors duration-state-change ease-state-change focus:outline-none focus:ring-2 focus:ring-electric focus:ring-offset-2 focus:ring-offset-navy">
                     <span className="hidden sm:block">{user.name}</span>
                     <div className="flex h-7 w-7 items-center justify-center rounded-full bg-electric text-on-electric font-semibold">
                       {user.name.charAt(0).toUpperCase()}
                     </div>
                   </button>
                 </DropdownMenuTrigger>
-                <DropdownMenuContent align="end" className="w-52">
-                  <DropdownMenuItem className="flex items-center gap-2" onSelect={() => navigate("/profile")}>
+                <DropdownMenuContent align="end" className="w-56">
+                  <DropdownMenuLabel className="flex flex-col gap-0.5 py-2">
+                    <span className="text-sm font-semibold text-on-navy truncate">{user.name}</span>
+                    {user.email && (
+                      <span className="text-xs font-normal text-dark-on-surface-variant truncate">{user.email}</span>
+                    )}
+                  </DropdownMenuLabel>
+                  <DropdownMenuSeparator />
+                  <DropdownMenuItem className="flex items-center gap-2.5" onSelect={() => navigate("/profile")}>
                     <UserIcon /> Profil Saya
                   </DropdownMenuItem>
                   {role === "owner" && (
                     <>
-                      <DropdownMenuItem className="flex items-center gap-2" onSelect={() => navigate("/owner/dashboard")}>
+                      <DropdownMenuItem className="flex items-center gap-2.5" onSelect={() => navigate("/owner/dashboard")}>
                         Dashboard Owner
                       </DropdownMenuItem>
-                      <DropdownMenuItem className="flex items-center gap-2" onSelect={() => navigate("/owner/transaksi")}>
+                      <DropdownMenuItem className="flex items-center gap-2.5" onSelect={() => navigate("/owner/transaksi")}>
                         Semua Transaksi (Retry)
                       </DropdownMenuItem>
                     </>
                   )}
                   {(role === "admin" || role === "owner") && (
-                    <DropdownMenuItem className="flex items-center gap-2" onSelect={() => navigate("/admin/transaksi")}>
+                    <DropdownMenuItem className="flex items-center gap-2.5" onSelect={() => navigate("/admin/transaksi")}>
                       Panel Admin
                     </DropdownMenuItem>
                   )}
                   {(role === "reseller" || role === "owner") && (
-                    <DropdownMenuItem className="flex items-center gap-2" onSelect={() => navigate("/reseller/dashboard")}>
+                    <DropdownMenuItem className="flex items-center gap-2.5" onSelect={() => navigate("/reseller/dashboard")}>
                       Panel Reseller
                     </DropdownMenuItem>
                   )}
                   {isCustomer && (
-                    <DropdownMenuItem className="flex items-center gap-2" onSelect={() => navigate("/history")}>
+                    <DropdownMenuItem className="flex items-center gap-2.5" onSelect={() => navigate("/history")}>
                       <HistoryIcon /> Riwayat Transaksi
                     </DropdownMenuItem>
                   )}
                   <DropdownMenuSeparator />
-                  <DropdownMenuItem className="text-dark-error" onSelect={() => { logout(); navigate("/login") }}>
+                  <DropdownMenuItem
+                    className="flex items-center gap-2.5 text-dark-error hover:bg-dark-error-container/30 hover:text-dark-error focus:bg-dark-error-container/30 focus:text-dark-error"
+                    onSelect={() => { logout(); navigate("/login") }}
+                  >
                     <LogOutIcon /> Keluar
                   </DropdownMenuItem>
                 </DropdownMenuContent>
